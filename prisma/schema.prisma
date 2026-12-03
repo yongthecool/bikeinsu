@@ -1,0 +1,68 @@
+// 오토바이보험넷 (www.bikeinsu.net) Prisma Schema
+// 로컬 개발: SQLite 사용 (즉시 실행 가능)
+// 추후 기존 MySQL 이전 시: provider를 "mysql"로 변경하고 DATABASE_URL을 MySQL 주소로 설정하세요.
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+model BikeQuote {
+  id             Int      @id @default(autoincrement())
+  customerName   String
+  phone          String
+  birthDate      String
+  displacement   String
+  usageType      String
+  discountGrade  String
+  career         String
+  violation      String
+  ageLimit       String
+  driverLimit    String
+  propertyDamage String
+  memo           String?
+  status         String   @default("견적요청")
+  adminNote      String?
+  createdAt      DateTime @default(now())
+
+  @@index([createdAt])
+}
+
+model CarQuote {
+  id           Int      @id @default(autoincrement())
+  customerName String
+  phone        String
+  birthDate    String
+  carModel     String?
+  carNumber    String?
+  expiryDate   String?
+  memo         String?
+  status       String   @default("견적요청")
+  adminNote    String?
+  createdAt    DateTime @default(now())
+
+  @@index([createdAt])
+}
+
+model Post {
+  id           Int       @id @default(autoincrement())
+  boardType    String    // "NOTICE" | "QNA" | "INFO"
+  title        String
+  content      String
+  authorName   String
+  passwordHash String?
+  isSecret     Boolean   @default(false)
+  views        Int       @default(0)
+  answer       String?
+  answeredAt   DateTime?
+  legacyId     Int?      // 기존 MySQL 데이터 마이그레이션 시 원본 ID 보관용
+  createdAt    DateTime  @default(now())
+  updatedAt    DateTime  @updatedAt
+
+  @@index([boardType, createdAt])
+}
+
