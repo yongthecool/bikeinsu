@@ -96,7 +96,7 @@ export default function QnaWriteButton() {
       <button
         type="button"
         onClick={() => setOpen(true)}
-        className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-[#1D63ED] hover:bg-blue-700 text-white text-sm font-bold shadow-xs transition-colors cursor-pointer"
+        className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-[#00388C] hover:bg-[#001C54] text-white text-sm font-bold shadow-xs transition-colors cursor-pointer"
       >
         <PenLine className="w-4 h-4" />
         질문 작성하기

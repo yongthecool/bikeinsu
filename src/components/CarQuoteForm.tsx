@@ -214,7 +214,7 @@ export default function CarQuoteForm() {
       <button
         type="submit"
         disabled={submitting}
-        className="w-full py-3.5 rounded-xl bg-gradient-to-r from-indigo-600 to-[#1D63ED] hover:from-indigo-700 hover:to-blue-700 text-white font-extrabold text-base shadow-md flex items-center justify-center gap-2 disabled:opacity-60 cursor-pointer"
+        className="w-full py-3.5 rounded-xl bg-[#00388C] hover:bg-[#001C54] text-white font-extrabold text-base shadow-sm flex items-center justify-center gap-2 disabled:opacity-60 cursor-pointer transition-colors"
       >
         <Send className="w-4 h-4" />
         {submitting ? "견적 신청 중..." : "자동차보험 비교견적 신청하기"}

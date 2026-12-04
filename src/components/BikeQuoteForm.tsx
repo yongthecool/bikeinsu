@@ -128,7 +128,7 @@ export default function BikeQuoteForm({
 
   const labelClass = "text-xs font-bold text-slate-700 flex items-center gap-1 mb-1";
   const inputClass =
-    "w-full rounded-lg border border-slate-300 bg-white px-2.5 py-2 text-sm text-slate-900 focus:border-[#1D63ED] focus:ring-2 focus:ring-blue-100 outline-none transition";
+    "w-full rounded-lg border border-slate-300 bg-white px-2.5 py-2 text-sm text-slate-900 focus:border-[#00388C] focus:ring-2 focus:ring-[#00388C]/15 outline-none transition";
 
   return (
     <>
@@ -409,7 +409,7 @@ export default function BikeQuoteForm({
         <button
           type="submit"
           disabled={submitting}
-          className="w-full py-3.5 px-6 rounded-xl bg-gradient-to-r from-[#1D63ED] to-[#0F49BD] hover:from-[#1652C9] hover:to-[#0B3A99] text-white font-extrabold text-base shadow-md hover:shadow-lg transition-all flex items-center justify-center gap-2 disabled:opacity-60 cursor-pointer"
+          className="w-full py-3.5 px-6 rounded-xl bg-[#00388C] hover:bg-[#001C54] text-white font-extrabold text-base shadow-sm transition-colors flex items-center justify-center gap-2 disabled:opacity-60 cursor-pointer"
         >
           <Send className="w-4 h-4" />
           {submitting ? "견적 접수 중..." : buttonLabel}

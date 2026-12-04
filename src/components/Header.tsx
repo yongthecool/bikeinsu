@@ -22,21 +22,24 @@ export default function Header() {
     pathname === href || (href !== "/" && pathname.startsWith(href));
 
   return (
-    <header className="sticky top-0 z-40 bg-white/95 backdrop-blur border-b border-slate-200 shadow-xs">
-      {/* 상단 유틸리티 바 */}
-      <div className="bg-[#0F294A] text-slate-200 text-xs">
+    <header className="sticky top-0 z-40 bg-white/95 backdrop-blur border-b border-slate-200">
+      {/* 상단 금융권 유틸리티 바 (SGI Deep Blue) */}
+      <div className="bg-[#001C54] text-slate-300 text-xs">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 h-8 flex items-center justify-between">
           <div className="flex items-center gap-3 sm:gap-4">
             <span className="font-semibold text-white">오토바이보험비교견적서비스</span>
-            <span className="hidden sm:inline text-slate-400">|</span>
-            <a href={`tel:${SITE_INFO.phone}`} className="flex items-center gap-1 hover:text-amber-300 transition-colors">
-              <Phone className="w-3 h-3 text-amber-400" />
-              <strong className="text-amber-300">{SITE_INFO.phone}</strong>
+            <span className="hidden sm:inline text-white/25">|</span>
+            <a
+              href={`tel:${SITE_INFO.phone}`}
+              className="flex items-center gap-1.5 text-white hover:text-slate-200 transition-colors"
+            >
+              <Phone className="w-3 h-3 text-[#EB3300]" />
+              <strong className="tracking-wide">{SITE_INFO.phone}</strong>
             </a>
-            <span className="hidden md:inline text-slate-400">|</span>
-            <span className="hidden md:inline">팩스접수: {SITE_INFO.fax}</span>
+            <span className="hidden md:inline text-white/25">|</span>
+            <span className="hidden md:inline text-slate-300">팩스접수: {SITE_INFO.fax}</span>
           </div>
-          <div className="flex items-center gap-3">
+          <div className="flex items-center gap-3.5">
             <Link href="/support/penalty" className="hover:text-white transition-colors hidden sm:inline">
               과태료계산기
             </Link>
@@ -54,14 +57,14 @@ export default function Header() {
       <div className="max-w-7xl mx-auto px-4 sm:px-6 h-16 sm:h-20 flex items-center justify-between gap-4">
         {/* 로고 */}
         <Link href="/" className="flex items-center gap-2.5 shrink-0 group">
-          <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-[#0F294A] to-[#1D63ED] flex items-center justify-center text-white shadow-sm group-hover:scale-105 transition-transform">
-            <ShieldCheck className="w-6 h-6" />
+          <div className="w-10 h-10 rounded-lg bg-[#001C54] flex items-center justify-center text-white shadow-xs group-hover:bg-[#00388C] transition-colors">
+            <ShieldCheck className="w-5 h-5" />
           </div>
           <div>
-            <div className="text-xl sm:text-2xl font-extrabold tracking-tight text-[#0F294A] leading-none">
-              오토바이<span className="text-[#1D63ED]">보험넷</span>
+            <div className="text-xl sm:text-2xl font-extrabold tracking-tight text-[#001C54] leading-none">
+              오토바이<span className="text-[#00388C]">보험넷</span>
             </div>
-            <div className="text-[11px] font-medium text-slate-500 mt-0.5 tracking-wide">
+            <div className="text-[11px] font-semibold text-slate-500 mt-0.5 tracking-wider">
               BIKEINSU.NET · 실시간 비교견적
             </div>
           </div>
@@ -73,8 +76,8 @@ export default function Header() {
             href="/quote/bike"
             className={`px-4 py-2.5 rounded-lg text-[15px] font-bold transition-colors ${
               isActive("/quote/bike")
-                ? "text-[#1D63ED] bg-blue-50"
-                : "text-slate-700 hover:text-[#1D63ED] hover:bg-slate-50"
+                ? "text-[#00388C] bg-[#F0F4FA]"
+                : "text-slate-800 hover:text-[#00388C] hover:bg-slate-50"
             }`}
           >
             오토바이보험 비교견적신청
@@ -83,8 +86,8 @@ export default function Header() {
             href="/plate-confirm"
             className={`px-4 py-2.5 rounded-lg text-[15px] font-bold transition-colors ${
               isActive("/plate-confirm")
-                ? "text-[#1D63ED] bg-blue-50"
-                : "text-slate-700 hover:text-[#1D63ED] hover:bg-slate-50"
+                ? "text-[#00388C] bg-[#F0F4FA]"
+                : "text-slate-800 hover:text-[#00388C] hover:bg-slate-50"
             }`}
           >
             번호확정요청
@@ -93,8 +96,8 @@ export default function Header() {
             href="/quote/car"
             className={`px-4 py-2.5 rounded-lg text-[15px] font-bold transition-colors ${
               isActive("/quote/car")
-                ? "text-[#1D63ED] bg-blue-50"
-                : "text-slate-700 hover:text-[#1D63ED] hover:bg-slate-50"
+                ? "text-[#00388C] bg-[#F0F4FA]"
+                : "text-slate-800 hover:text-[#00388C] hover:bg-slate-50"
             }`}
           >
             자동차보험 비교견적신청
@@ -106,8 +109,8 @@ export default function Header() {
               href="/support/qna"
               className={`px-4 py-2.5 rounded-lg text-[15px] font-bold transition-colors flex items-center gap-1 ${
                 isActive("/support")
-                  ? "text-[#1D63ED] bg-blue-50"
-                  : "text-slate-700 hover:text-[#1D63ED] hover:bg-slate-50"
+                  ? "text-[#00388C] bg-[#F0F4FA]"
+                  : "text-slate-800 hover:text-[#00388C] hover:bg-slate-50"
               }`}
             >
               고객센터
@@ -121,8 +124,8 @@ export default function Header() {
                     href={item.href}
                     className={`block px-4 py-2.5 text-sm font-medium transition-colors ${
                       isActive(item.href)
-                        ? "bg-blue-50 text-[#1D63ED] font-semibold"
-                        : "text-slate-700 hover:bg-slate-50 hover:text-[#1D63ED]"
+                        ? "bg-[#F0F4FA] text-[#00388C] font-bold"
+                        : "text-slate-700 hover:bg-slate-50 hover:text-[#00388C]"
                     }`}
                   >
                     {item.label}
@@ -139,9 +142,9 @@ export default function Header() {
             href={SITE_INFO.kakaoUrl}
             target="_blank"
             rel="noopener noreferrer"
-            className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full bg-[#FEE500] hover:bg-[#F5DC00] text-[#191919] font-bold text-xs sm:text-sm shadow-xs transition-all hover:shadow-sm"
+            className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg bg-[#001C54] hover:bg-[#00388C] text-white font-bold text-xs sm:text-sm shadow-xs transition-colors"
           >
-            <MessageCircle className="w-4 h-4 fill-[#191919]" />
+            <MessageCircle className="w-4 h-4 text-[#FEE500] fill-[#FEE500]" />
             <span>카톡상담</span>
           </a>
 
@@ -162,21 +165,21 @@ export default function Header() {
           <Link
             href="/quote/bike"
             onClick={() => setMobileOpen(false)}
-            className="block px-3 py-2.5 rounded-lg font-bold text-slate-800 hover:bg-blue-50 hover:text-[#1D63ED]"
+            className="block px-3 py-2.5 rounded-lg font-bold text-slate-800 hover:bg-[#F0F4FA] hover:text-[#00388C]"
           >
             오토바이보험 비교견적신청
           </Link>
           <Link
             href="/plate-confirm"
             onClick={() => setMobileOpen(false)}
-            className="block px-3 py-2.5 rounded-lg font-bold text-slate-800 hover:bg-blue-50 hover:text-[#1D63ED]"
+            className="block px-3 py-2.5 rounded-lg font-bold text-slate-800 hover:bg-[#F0F4FA] hover:text-[#00388C]"
           >
             번호확정요청
           </Link>
           <Link
             href="/quote/car"
             onClick={() => setMobileOpen(false)}
-            className="block px-3 py-2.5 rounded-lg font-bold text-slate-800 hover:bg-blue-50 hover:text-[#1D63ED]"
+            className="block px-3 py-2.5 rounded-lg font-bold text-slate-800 hover:bg-[#F0F4FA] hover:text-[#00388C]"
           >
             자동차보험 비교견적신청
           </Link>
@@ -188,7 +191,7 @@ export default function Header() {
                   key={item.href}
                   href={item.href}
                   onClick={() => setMobileOpen(false)}
-                  className="px-3 py-2 rounded-lg text-sm font-medium text-slate-700 hover:bg-blue-50 hover:text-[#1D63ED]"
+                  className="px-3 py-2 rounded-lg text-sm font-medium text-slate-700 hover:bg-[#F0F4FA] hover:text-[#00388C]"
                 >
                   {item.label}
                 </Link>
@@ -196,7 +199,7 @@ export default function Header() {
             </div>
           </div>
           <div className="pt-2 border-t border-slate-100 flex items-center justify-between text-xs text-slate-500 px-3">
-            <a href={`tel:${SITE_INFO.phone}`} className="font-bold text-[#0F294A]">
+            <a href={`tel:${SITE_INFO.phone}`} className="font-bold text-[#001C54]">
               상담전화 {SITE_INFO.phone}
             </a>
             <Link href="/admin" onClick={() => setMobileOpen(false)}>
@@ -208,4 +211,3 @@ export default function Header() {
     </header>
   );
 }
-

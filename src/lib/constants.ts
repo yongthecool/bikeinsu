@@ -14,11 +14,11 @@ export const SITE_INFO = {
 };
 
 export const PARTNER_INSURERS = [
-  { name: "현대해상", short: "현대", color: "#F37321", bg: "#FFF4EC" },
-  { name: "DB손해보험", short: "DB", color: "#008542", bg: "#ECF8F1" },
-  { name: "KB손해보험", short: "KB", color: "#FFBC00", bg: "#FFFBEB", textColor: "#5A4500" },
-  { name: "삼성화재", short: "삼성", color: "#1428A0", bg: "#EEF1FC" },
-  { name: "메리츠화재", short: "메리츠", color: "#E60012", bg: "#FEF0F1" },
+  { name: "현대해상", short: "현대", logo: "/images/insurers/hyundai.png" },
+  { name: "DB손해보험", short: "DB", logo: "/images/insurers/db.png" },
+  { name: "KB손해보험", short: "KB", logo: "/images/insurers/kb.png" },
+  { name: "삼성화재", short: "삼성", logo: "/images/insurers/samsung.png" },
+  { name: "메리츠화재", short: "메리츠", logo: "/images/insurers/meritz.png" },
 ];
 
 export const INSURER_CALL_CENTERS = [

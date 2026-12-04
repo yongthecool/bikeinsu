@@ -50,7 +50,7 @@ export default function SupportAgentPage() {
               href={SITE_INFO.eCleanUrl}
               target="_blank"
               rel="noopener noreferrer"
-              className="inline-flex items-center gap-1.5 px-5 py-2.5 rounded-xl bg-[#2B3A9F] hover:bg-[#1E2B7E] text-white text-sm font-bold shadow-xs transition-colors shrink-0"
+              className="inline-flex items-center gap-1.5 px-5 py-2.5 rounded-xl bg-[#001C54] hover:bg-[#00388C] text-white text-sm font-bold shadow-xs transition-colors shrink-0"
             >
               바로가기
               <ExternalLink className="w-4 h-4" />

@@ -64,36 +64,32 @@ export default async function HomePage() {
       {/* 1~3. 히어로 + 빠르고 간편한 비교견적 + 실시간 견적신청 현황 */}
       <HomeInteractiveSection initialQuotes={initialQuotes} todayLabel={todayLabel} />
 
-      {/* 8. 제휴보험사 (현대 DB KB 삼성 메리츠) */}
+      {/* 8. 제휴보험사 (현대 DB KB 삼성 메리츠 공식 CI 로고) */}
       <section className="max-w-7xl mx-auto px-4 sm:px-6">
-        <div className="bg-white rounded-2xl border border-slate-200 p-5 sm:p-6">
-          <div className="flex flex-wrap items-center justify-between gap-2 mb-4">
-            <h2 className="text-base sm:text-lg font-extrabold text-[#0F294A]">
+        <div className="bg-white rounded-2xl border border-slate-200 p-5 sm:p-6 shadow-xs">
+          <div className="flex flex-wrap items-center justify-between gap-2 mb-5 pb-3 border-b border-slate-100">
+            <h2 className="text-base sm:text-lg font-extrabold text-[#001C54]">
               주요 제휴보험사 5개사 실시간 비교
             </h2>
-            <span className="text-xs text-slate-500">
-              현대 · DB · KB · 삼성 · 메리츠 공식 비교견적
+            <span className="text-xs font-medium text-slate-500">
+              현대해상 · DB손해보험 · KB손해보험 · 삼성화재 · 메리츠화재 공식 비교견적
             </span>
           </div>
-          <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3">
+          <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3.5">
             {PARTNER_INSURERS.map((insurer) => (
               <div
                 key={insurer.name}
-                style={{ backgroundColor: insurer.bg }}
-                className="rounded-xl border border-slate-200/70 px-4 py-4 flex flex-col items-center justify-center text-center transition-transform hover:-translate-y-0.5"
+                className="rounded-xl bg-white border border-slate-200 hover:border-[#00388C]/50 px-4 py-5 flex flex-col items-center justify-center text-center transition-all hover:shadow-sm"
               >
-                <span
-                  style={{
-                    backgroundColor: insurer.color,
-                    color: insurer.textColor || "#FFFFFF",
-                  }}
-                  className="px-3 py-1 rounded-full text-xs font-extrabold tracking-wide mb-2"
-                >
-                  {insurer.short}
-                </span>
-                <span className="font-extrabold text-slate-900 text-sm sm:text-base">
-                  {insurer.name}
-                </span>
+                <div className="h-14 w-full flex items-center justify-center">
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <img
+                    src={insurer.logo}
+                    alt={insurer.name}
+                    className="max-h-13 max-w-[130px] object-contain"
+                  />
+                </div>
+                <span className="sr-only">{insurer.name}</span>
               </div>
             ))}
           </div>
@@ -105,14 +101,14 @@ export default async function HomePage() {
         <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
           {/* 공지사항 */}
           <div className="bg-white rounded-2xl border border-slate-200 shadow-xs p-5 flex flex-col">
-            <div className="flex items-center justify-between pb-3 border-b border-slate-100">
+            <div className="flex items-center justify-between pb-3 border-b border-slate-200">
               <div className="flex items-center gap-2">
-                <Bell className="w-5 h-5 text-[#1D63ED]" />
-                <h2 className="font-extrabold text-slate-900">공지사항</h2>
+                <Bell className="w-4.5 h-4.5 text-[#00388C]" />
+                <h2 className="font-extrabold text-[#001C54]">공지사항</h2>
               </div>
               <Link
                 href="/support/notice"
-                className="text-xs font-bold text-slate-500 hover:text-[#1D63ED] inline-flex items-center gap-0.5"
+                className="text-xs font-bold text-slate-500 hover:text-[#00388C] inline-flex items-center gap-0.5"
               >
                 더보기 <ArrowRight className="w-3.5 h-3.5" />
               </Link>
@@ -124,7 +120,7 @@ export default async function HomePage() {
                     href={`/support/notice/${post.id}`}
                     className="flex items-center justify-between gap-2 group"
                   >
-                    <span className="text-sm text-slate-700 group-hover:text-[#1D63ED] truncate font-medium">
+                    <span className="text-sm text-slate-700 group-hover:text-[#00388C] truncate font-medium">
                       {post.title}
                     </span>
                     <span className="text-[11px] text-slate-400 shrink-0">
@@ -141,14 +137,14 @@ export default async function HomePage() {
 
           {/* 질문과답변 */}
           <div className="bg-white rounded-2xl border border-slate-200 shadow-xs p-5 flex flex-col">
-            <div className="flex items-center justify-between pb-3 border-b border-slate-100">
+            <div className="flex items-center justify-between pb-3 border-b border-slate-200">
               <div className="flex items-center gap-2">
-                <HelpCircle className="w-5 h-5 text-amber-500" />
-                <h2 className="font-extrabold text-slate-900">질문과답변 (Q&amp;A)</h2>
+                <HelpCircle className="w-4.5 h-4.5 text-[#00388C]" />
+                <h2 className="font-extrabold text-[#001C54]">질문과답변 (Q&amp;A)</h2>
               </div>
               <Link
                 href="/support/qna"
-                className="text-xs font-bold text-slate-500 hover:text-[#1D63ED] inline-flex items-center gap-0.5"
+                className="text-xs font-bold text-slate-500 hover:text-[#00388C] inline-flex items-center gap-0.5"
               >
                 더보기 <ArrowRight className="w-3.5 h-3.5" />
               </Link>
@@ -160,13 +156,13 @@ export default async function HomePage() {
                     href={`/support/qna/${post.id}`}
                     className="flex items-center justify-between gap-2 group"
                   >
-                    <span className="text-sm text-slate-700 group-hover:text-[#1D63ED] truncate font-medium">
+                    <span className="text-sm text-slate-700 group-hover:text-[#00388C] truncate font-medium">
                       {post.title}
                     </span>
                     <span
-                      className={`text-[10px] font-bold px-2 py-0.5 rounded-full shrink-0 ${
+                      className={`text-[10px] font-bold px-2 py-0.5 rounded-md shrink-0 ${
                         post.answer
-                          ? "bg-emerald-100 text-emerald-700"
+                          ? "bg-[#E6EEFB] text-[#00388C]"
                           : "bg-slate-100 text-slate-500"
                       }`}
                     >
@@ -183,14 +179,14 @@ export default async function HomePage() {
 
           {/* 오토바이보험정보 */}
           <div className="bg-white rounded-2xl border border-slate-200 shadow-xs p-5 flex flex-col">
-            <div className="flex items-center justify-between pb-3 border-b border-slate-100">
+            <div className="flex items-center justify-between pb-3 border-b border-slate-200">
               <div className="flex items-center gap-2">
-                <BookOpen className="w-5 h-5 text-emerald-600" />
-                <h2 className="font-extrabold text-slate-900">오토바이보험정보</h2>
+                <BookOpen className="w-4.5 h-4.5 text-[#00388C]" />
+                <h2 className="font-extrabold text-[#001C54]">오토바이보험정보</h2>
               </div>
               <Link
                 href="/support/info"
-                className="text-xs font-bold text-slate-500 hover:text-[#1D63ED] inline-flex items-center gap-0.5"
+                className="text-xs font-bold text-slate-500 hover:text-[#00388C] inline-flex items-center gap-0.5"
               >
                 더보기 <ArrowRight className="w-3.5 h-3.5" />
               </Link>
@@ -202,7 +198,7 @@ export default async function HomePage() {
                     href={`/support/info/${post.id}`}
                     className="flex items-center justify-between gap-2 group"
                   >
-                    <span className="text-sm text-slate-700 group-hover:text-[#1D63ED] truncate font-medium">
+                    <span className="text-sm text-slate-700 group-hover:text-[#00388C] truncate font-medium">
                       {post.title}
                     </span>
                     <span className="text-[11px] text-slate-400 shrink-0">
@@ -219,7 +215,7 @@ export default async function HomePage() {
         </div>
       </section>
 
-      {/* 5. 미가입과태료계산기 & 6. 신용카드 무이자 안내 & 7. 카톡상담 배너 */}
+      {/* 5. 미가입과태료계산기 & 6. 신용카드 무이자 안내 & 7. 카톡상담 바로가기 */}
       <section className="max-w-7xl mx-auto px-4 sm:px-6">
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
           {/* 좌측: 미가입과태료계산기 */}
@@ -231,13 +227,13 @@ export default async function HomePage() {
           <div className="lg:col-span-5 space-y-5">
             {/* 신용카드 무이자 안내 */}
             <div className="bg-white rounded-2xl border border-slate-200 shadow-xs overflow-hidden">
-              <div className="bg-gradient-to-r from-slate-900 to-slate-800 px-5 py-4 text-white flex items-center justify-between">
-                <div className="flex items-center gap-2">
-                  <CreditCard className="w-5 h-5 text-amber-400" />
+              <div className="bg-[#001C54] px-5 py-4 text-white flex items-center justify-between">
+                <div className="flex items-center gap-2.5">
+                  <CreditCard className="w-5 h-5 text-slate-200" />
                   <div>
                     <h3 className="font-extrabold text-base">신용카드 무이자 안내</h3>
                     <p className="text-xs text-slate-300">
-                      최저보험료와 함께 무이자 할부 혜택도 누려보세요.
+                      최저보험료와 함께 무이자 할부 혜택을 확인하세요.
                     </p>
                   </div>
                 </div>
@@ -247,10 +243,10 @@ export default async function HomePage() {
                   {CREDIT_CARD_BENEFITS.map((item) => (
                     <div
                       key={item.card}
-                      className="rounded-xl border border-slate-100 bg-slate-50 px-3 py-2.5"
+                      className="rounded-lg border border-slate-200/80 bg-[#F8FAFC] px-3 py-2.5"
                     >
-                      <div className="text-xs font-extrabold text-slate-900">{item.card}</div>
-                      <div className="text-xs font-bold text-[#1D63ED] mt-0.5">{item.months}</div>
+                      <div className="text-xs font-extrabold text-[#001C54]">{item.card}</div>
+                      <div className="text-xs font-bold text-[#00388C] mt-0.5">{item.months}</div>
                       <div className="text-[11px] text-slate-500">{item.note}</div>
                     </div>
                   ))}
@@ -261,14 +257,14 @@ export default async function HomePage() {
               </div>
             </div>
 
-            {/* 주요 서비스 빠른 바로가기 */}
+            {/* 주요 서비스 빠른 바로가기 (절제된 금융권 톤) */}
             <div className="grid grid-cols-2 gap-3">
               <Link
                 href="/plate-confirm"
-                className="rounded-2xl bg-white border border-slate-200 p-4 hover:border-[#1D63ED] hover:shadow-sm transition-all group"
+                className="rounded-xl bg-white border border-slate-200 p-4 hover:border-[#00388C] hover:shadow-xs transition-all group"
               >
-                <FileText className="w-6 h-6 text-[#1D63ED] mb-2" />
-                <div className="font-extrabold text-sm text-slate-900 group-hover:text-[#1D63ED]">
+                <FileText className="w-5 h-5 text-[#00388C] mb-2" />
+                <div className="font-extrabold text-sm text-[#001C54] group-hover:text-[#00388C]">
                   번호확정요청
                 </div>
                 <div className="text-xs text-slate-500 mt-0.5">차대번호 가입 후 번호판 등록</div>
@@ -276,10 +272,10 @@ export default async function HomePage() {
 
               <Link
                 href="/quote/car"
-                className="rounded-2xl bg-white border border-slate-200 p-4 hover:border-[#1D63ED] hover:shadow-sm transition-all group"
+                className="rounded-xl bg-white border border-slate-200 p-4 hover:border-[#00388C] hover:shadow-xs transition-all group"
               >
-                <Car className="w-6 h-6 text-indigo-600 mb-2" />
-                <div className="font-extrabold text-sm text-slate-900 group-hover:text-[#1D63ED]">
+                <Car className="w-5 h-5 text-[#00388C] mb-2" />
+                <div className="font-extrabold text-sm text-[#001C54] group-hover:text-[#00388C]">
                   자동차보험 비교견적
                 </div>
                 <div className="text-xs text-slate-500 mt-0.5">9개 보험사 최저가 비교</div>
@@ -287,10 +283,10 @@ export default async function HomePage() {
 
               <Link
                 href="/support/agent"
-                className="rounded-2xl bg-white border border-slate-200 p-4 hover:border-[#1D63ED] hover:shadow-sm transition-all group"
+                className="rounded-xl bg-white border border-slate-200 p-4 hover:border-[#00388C] hover:shadow-xs transition-all group"
               >
-                <UserCheck className="w-6 h-6 text-emerald-600 mb-2" />
-                <div className="font-extrabold text-sm text-slate-900 group-hover:text-[#1D63ED]">
+                <UserCheck className="w-5 h-5 text-[#00388C] mb-2" />
+                <div className="font-extrabold text-sm text-[#001C54] group-hover:text-[#00388C]">
                   보험판매인조회
                 </div>
                 <div className="text-xs text-slate-500 mt-0.5">이클린보험서비스 공식 조회</div>
@@ -300,11 +296,13 @@ export default async function HomePage() {
                 href={SITE_INFO.kakaoUrl}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="rounded-2xl bg-[#FEE500] border border-yellow-300 p-4 hover:bg-[#F5DC00] transition-all"
+                className="rounded-xl bg-[#001C54] hover:bg-[#00388C] text-white p-4 transition-colors"
               >
-                <MessageCircle className="w-6 h-6 text-[#191919] fill-[#191919] mb-2" />
-                <div className="font-extrabold text-sm text-[#191919]">카카오톡 실시간 상담</div>
-                <div className="text-xs text-[#3A2E00] mt-0.5">클릭 시 오픈채팅 바로연결</div>
+                <span className="inline-flex w-6 h-6 rounded-full bg-[#FEE500] items-center justify-center mb-2">
+                  <MessageCircle className="w-3.5 h-3.5 text-[#191919] fill-[#191919]" />
+                </span>
+                <div className="font-extrabold text-sm text-white">카카오톡 실시간 상담</div>
+                <div className="text-xs text-slate-300 mt-0.5">클릭 시 오픈채팅 바로연결</div>
               </a>
             </div>
           </div>

@@ -10,47 +10,51 @@ export const metadata: Metadata = {
 };
 
 const SAMPLE_COMPARISON = [
-  { company: "A사", basic1000: "최저가 기준", diff1000: "← 최저가", diffInfinite: "← 최저가", highlight: true },
-  { company: "B사", basic1000: "+19,137원", diff1000: "+19,137원", diffInfinite: "+15,364원", highlight: false },
-  { company: "C사", basic1000: "+63,274원", diff1000: "+63,274원", diffInfinite: "+67,356원", highlight: false },
-  { company: "D사", basic1000: "+90,978원", diff1000: "+90,978원", diffInfinite: "+112,738원", highlight: false },
-  { company: "E사", basic1000: "+120,997원", diff1000: "+120,997원", diffInfinite: "+122,491원", highlight: false },
+  { company: "A사", diff1000: "← 최저가", diffInfinite: "← 최저가", highlight: true },
+  { company: "B사", diff1000: "+19,137원", diffInfinite: "+15,364원", highlight: false },
+  { company: "C사", diff1000: "+63,274원", diffInfinite: "+67,356원", highlight: false },
+  { company: "D사", diff1000: "+90,978원", diffInfinite: "+112,738원", highlight: false },
+  { company: "E사", diff1000: "+120,997원", diffInfinite: "+122,491원", highlight: false },
 ];
 
 export default function BikeQuotePage() {
   return (
     <div className="max-w-5xl mx-auto px-4 sm:px-6 py-8 sm:py-12 space-y-8">
       {/* 페이지 헤더 */}
-      <div className="bg-gradient-to-r from-[#0F294A] to-[#1D4E89] rounded-2xl p-6 sm:p-8 text-white shadow-md">
-        <div className="inline-flex items-center gap-1.5 text-xs font-bold text-amber-300 mb-2">
-          <ShieldCheck className="w-4 h-4" />
+      <div className="bg-gradient-to-r from-[#001C54] to-[#00388C] rounded-2xl p-6 sm:p-8 text-white shadow-sm">
+        <div className="inline-flex items-center gap-1.5 text-xs font-bold text-slate-200 mb-2">
+          <ShieldCheck className="w-4 h-4 text-[#EB3300]" />
           실시간 오토바이보험 비교견적
         </div>
         <h1 className="text-2xl sm:text-3xl font-extrabold leading-tight">
-          실시간으로 오토바이보험 비교해 보고{" "}
-          <span className="text-amber-400">저렴하게 가입하세요.</span>
+          실시간으로 오토바이보험 비교해 보고 합리적으로 가입하세요.
         </h1>
-        <p className="text-sm text-sky-100 mt-2">
-          동일한 조건이라도 보험사별로 최대 12만원 이상 보험료 차이가 발생합니다. 현대·DB·KB·삼성·메리츠 5대 보험사를 한 번에 비교해 드립니다.
+        <p className="text-sm text-slate-300 mt-2">
+          동일한 조건이라도 보험사별로 최대 12만원 이상 보험료 차이가 발생합니다. 현대·DB·KB·삼성·메리츠 5대 손해보험사를 한 번에 비교해 드립니다.
         </p>
 
-        {/* 제휴사 배지 */}
-        <div className="flex flex-wrap gap-2 mt-4">
+        {/* 제휴사 공식 CI 바 */}
+        <div className="grid grid-cols-3 sm:grid-cols-5 gap-2.5 mt-5">
           {PARTNER_INSURERS.map((ins) => (
-            <span
+            <div
               key={ins.name}
-              className="px-3 py-1 rounded-full bg-white/15 border border-white/20 text-xs font-bold text-white"
+              className="rounded-lg bg-white px-3 py-2 flex items-center justify-center h-11"
             >
-              {ins.name}
-            </span>
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img
+                src={ins.logo}
+                alt={ins.name}
+                className="max-h-8 max-w-[90px] object-contain"
+              />
+            </div>
           ))}
         </div>
       </div>
 
-      {/* 보험사별 비교 예시 표 (첨부파일 2 반영) */}
+      {/* 보험사별 비교 예시 표 */}
       <div className="bg-white rounded-2xl border border-slate-200 shadow-xs p-5 sm:p-6 space-y-4">
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <h2 className="text-lg font-extrabold text-[#0F294A]">
+          <h2 className="text-lg font-extrabold text-[#001C54]">
             보험사별 오토바이보험료 비교 예시 (책임보험 / 종합보험)
           </h2>
           <span className="text-xs text-slate-500">
@@ -61,7 +65,7 @@ export default function BikeQuotePage() {
         <div className="overflow-x-auto rounded-xl border border-slate-200">
           <table className="w-full text-sm text-center border-collapse">
             <thead>
-              <tr className="bg-slate-100 text-slate-800 font-bold">
+              <tr className="bg-[#F0F4FA] text-[#001C54] font-bold">
                 <th className="py-3 px-4 border-b border-r border-slate-200">보험사</th>
                 <th className="py-3 px-4 border-b border-r border-slate-200">
                   기본 (책임보험 + 대물1천/2천)
@@ -75,14 +79,14 @@ export default function BikeQuotePage() {
               {SAMPLE_COMPARISON.map((row) => (
                 <tr
                   key={row.company}
-                  className={row.highlight ? "bg-blue-50/80 font-extrabold text-[#1D63ED]" : "hover:bg-slate-50"}
+                  className={row.highlight ? "bg-[#F8FAFC] font-extrabold text-[#001C54]" : "hover:bg-slate-50"}
                 >
                   <td className="py-2.5 px-4 border-b border-r border-slate-200 font-bold">
                     {row.company}
                   </td>
                   <td className="py-2.5 px-4 border-b border-r border-slate-200">
                     {row.highlight ? (
-                      <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-[#1D63ED] text-white text-xs font-bold">
+                      <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-md bg-[#00388C] text-white text-xs font-bold">
                         <CheckCircle2 className="w-3.5 h-3.5" /> 최저가 비교기준
                       </span>
                     ) : (
@@ -91,7 +95,7 @@ export default function BikeQuotePage() {
                   </td>
                   <td className="py-2.5 px-4 border-b border-slate-200">
                     {row.highlight ? (
-                      <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-emerald-600 text-white text-xs font-bold">
+                      <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-md bg-[#001C54] text-white text-xs font-bold">
                         <CheckCircle2 className="w-3.5 h-3.5" /> 최저가 비교기준
                       </span>
                     ) : (
@@ -106,19 +110,19 @@ export default function BikeQuotePage() {
       </div>
 
       {/* 비교견적 신청 양식 */}
-      <div className="bg-white rounded-2xl border border-slate-200 shadow-sm p-6 sm:p-8 space-y-5">
-        <div className="border-b border-slate-100 pb-4 flex flex-wrap items-center justify-between gap-3">
+      <div className="bg-white rounded-2xl border border-slate-200 shadow-xs p-6 sm:p-8 space-y-5">
+        <div className="border-b border-slate-200 pb-4 flex flex-wrap items-center justify-between gap-3">
           <div>
-            <h2 className="text-xl font-extrabold text-[#0F294A]">실시간 비교견적 &amp; 상담 신청</h2>
+            <h2 className="text-xl font-extrabold text-[#001C54]">실시간 비교견적 &amp; 상담 신청</h2>
             <p className="text-sm text-slate-500 mt-1">
               아래 양식에 정보를 기입하여 상담신청해 주시면 실시간 비교견적을 확인하실 수 있습니다.
             </p>
           </div>
           <a
             href={`tel:${SITE_INFO.phone}`}
-            className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-sm font-extrabold text-[#0F294A]"
+            className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg bg-[#F0F4FA] hover:bg-slate-200 text-sm font-extrabold text-[#001C54]"
           >
-            <Phone className="w-4 h-4 text-[#1D63ED]" />
+            <Phone className="w-4 h-4 text-[#EB3300]" />
             전화상담 {SITE_INFO.phone}
           </a>
         </div>
@@ -128,4 +132,3 @@ export default function BikeQuotePage() {
     </div>
   );
 }
-
