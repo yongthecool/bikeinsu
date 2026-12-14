@@ -1,7 +1,8 @@
 "use client";
 
-import { MessageCircle, Phone } from "lucide-react";
+import { Phone } from "lucide-react";
 import { SITE_INFO } from "@/lib/constants";
+import KakaoTalkIcon from "@/components/KakaoTalkIcon";
 
 export default function FloatingKakao() {
   return (
@@ -19,13 +20,14 @@ export default function FloatingKakao() {
         href={SITE_INFO.kakaoUrl}
         target="_blank"
         rel="noopener noreferrer"
-        className="flex items-center gap-2 px-4 py-2.5 rounded-full bg-white hover:bg-slate-50 text-[#001C54] shadow-lg border border-slate-300 transition-colors"
-        aria-label="카카오톡 상담 신청"
+        className="flex items-center gap-2.5 pl-2.5 pr-4 py-2 rounded-full bg-white hover:bg-slate-50 text-[#001C54] shadow-lg border border-slate-300 transition-colors"
+        aria-label="1:1 카카오톡 상담 신청"
       >
-        <span className="w-6 h-6 rounded-full bg-[#FEE500] flex items-center justify-center shrink-0">
-          <MessageCircle className="w-3.5 h-3.5 text-[#191919] fill-[#191919]" />
-        </span>
-        <span className="font-extrabold text-xs sm:text-sm">카톡상담신청</span>
+        <KakaoTalkIcon className="w-8 h-8" showBadge />
+        <div className="leading-tight">
+          <div className="text-[10px] font-bold text-slate-500">1:1 실시간</div>
+          <div className="font-extrabold text-xs sm:text-sm text-[#001C54]">카카오톡 상담</div>
+        </div>
       </a>
     </div>
   );

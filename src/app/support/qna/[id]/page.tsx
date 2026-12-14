@@ -4,6 +4,7 @@ import { notFound } from "next/navigation";
 import { prisma } from "@/lib/prisma";
 import { isAdminAuthenticated } from "@/lib/auth";
 import AdminAnswerBox from "@/components/AdminAnswerBox";
+import AdminDeletePostButton from "@/components/AdminDeletePostButton";
 import { ArrowLeft, Calendar, Eye, User, MessageSquareCheck } from "lucide-react";
 
 export const dynamic = "force-dynamic";
@@ -107,10 +108,13 @@ export default async function QnaDetailPage({
       <div className="flex justify-between items-center">
         <Link
           href="/support/qna"
-          className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-white border border-slate-200 text-sm font-bold text-slate-700 hover:border-[#1D63ED] hover:text-[#1D63ED]"
+          className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-white border border-slate-200 text-sm font-bold text-slate-700 hover:border-[#00388C] hover:text-[#00388C]"
         >
           <ArrowLeft className="w-4 h-4" /> 목록으로
         </Link>
+        {isAdmin && (
+          <AdminDeletePostButton postId={post.id} redirectTo="/support/qna" />
+        )}
       </div>
     </div>
   );

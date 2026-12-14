@@ -1,7 +1,8 @@
 import type { Metadata } from "next";
 import { INSURER_CALL_CENTERS, SITE_INFO } from "@/lib/constants";
 import PenaltyCalculator from "@/components/PenaltyCalculator";
-import { FileCheck2, Printer, Mail, Phone, MessageCircle, Info } from "lucide-react";
+import KakaoTalkIcon from "@/components/KakaoTalkIcon";
+import { FileCheck2, Printer, Mail, Phone, Info } from "lucide-react";
 
 export const metadata: Metadata = {
   title: "번호확정요청",
@@ -55,13 +56,13 @@ export default function PlateConfirmPage() {
               </div>
             </div>
 
-            <div className="rounded-xl bg-[#F0F4FA] border border-[#00388C]/20 p-4 space-y-2 flex flex-col justify-between">
+            <div className="rounded-xl bg-[#F0F4FA] border border-[#00388C]/20 p-4 space-y-2.5 flex flex-col justify-between">
               <div>
                 <div className="flex items-center gap-2 text-[#001C54] font-extrabold text-sm">
-                  <MessageCircle className="w-5 h-5 text-[#00388C]" />
-                  카카오톡 사진 전송
+                  <KakaoTalkIcon className="w-6 h-6" showBadge />
+                  1:1 카카오톡 서류 전송
                 </div>
-                <p className="text-xs text-slate-600 mt-1">
+                <p className="text-xs text-slate-600 mt-1.5">
                   사용신고필증 사진을 카톡으로 보내주시면 빠르게 번호확정을 도와드립니다.
                 </p>
               </div>
@@ -71,38 +72,46 @@ export default function PlateConfirmPage() {
                 rel="noopener noreferrer"
                 className="inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-lg bg-[#001C54] hover:bg-[#00388C] text-white text-xs font-extrabold transition-colors"
               >
-                카톡으로 서류 보내기
+                카카오톡 상담 바로가기 &gt;
               </a>
             </div>
           </div>
 
-          {/* 보험사 콜센터 안내 */}
+          {/* 보험사 콜센터 안내 (6개사 + 공식 로고) */}
           <div className="pt-4 border-t border-slate-200 space-y-4">
             <div className="flex items-start gap-2 rounded-xl bg-[#001C54] text-white px-4 py-3 text-sm font-bold">
               <Info className="w-5 h-5 text-[#EB3300] shrink-0 mt-0.5" />
               <span>※ 가입하신 보험사 콜센터를 통하시면, 팩스 전송 없이 전화로 바로 번호확정 등록이 가능합니다.</span>
             </div>
 
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
               {INSURER_CALL_CENTERS.map((item) => (
                 <a
                   key={item.name}
                   href={`tel:${item.tel}`}
-                  className={`flex items-center justify-between px-4 py-3.5 rounded-xl border transition-all hover:shadow-xs ${
-                    item.partner
-                      ? "bg-[#F8FAFC] border-[#00388C]/30 hover:border-[#00388C]"
-                      : "bg-white border-slate-200 hover:border-slate-400"
-                  }`}
+                  className="flex flex-col justify-between gap-3 p-4 rounded-xl bg-white border border-slate-200 hover:border-[#00388C] hover:shadow-sm transition-all"
                 >
-                  <div>
-                    <div className="font-bold text-[#001C54] text-sm">{item.name}</div>
+                  <div className="flex items-center justify-between gap-3">
+                    <div className="h-11 flex items-center">
+                      {/* eslint-disable-next-line @next/next/no-img-element */}
+                      <img
+                        src={item.logo}
+                        alt={item.name}
+                        className="max-h-10 max-w-[120px] object-contain"
+                      />
+                    </div>
                     {item.partner && (
-                      <span className="text-[10px] font-bold text-[#00388C]">주요 제휴사</span>
+                      <span className="text-[10px] font-bold px-2 py-0.5 rounded bg-[#F0F4FA] text-[#00388C] shrink-0">
+                        주요 제휴사
+                      </span>
                     )}
                   </div>
-                  <div className="flex items-center gap-1.5 font-extrabold text-[#001C54] text-base">
-                    <Phone className="w-4 h-4 text-[#00388C]" />
-                    {item.tel}
+                  <div className="pt-2.5 border-t border-slate-100 flex items-center justify-between">
+                    <span className="text-xs font-semibold text-slate-500">{item.name}</span>
+                    <span className="flex items-center gap-1.5 font-extrabold text-[#001C54] text-base">
+                      <Phone className="w-4 h-4 text-[#00388C]" />
+                      {item.tel}
+                    </span>
                   </div>
                 </a>
               ))}

@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { SITE_INFO } from "@/lib/constants";
-import { Phone, Printer, Mail, ShieldCheck } from "lucide-react";
+import { Phone, Printer, Mail } from "lucide-react";
+import { BrandSymbol } from "@/components/BrandLogo";
 
 export default function Footer() {
   return (
@@ -9,9 +10,7 @@ export default function Footer() {
         {/* 상단 링크 및 연락처 */}
         <div className="flex flex-col md:flex-row md:items-center justify-between gap-6 pb-8 border-b border-white/10">
           <div className="flex items-center gap-2.5">
-            <div className="w-9 h-9 rounded-lg bg-[#00388C] border border-white/15 flex items-center justify-center text-white">
-              <ShieldCheck className="w-5 h-5" />
-            </div>
+            <BrandSymbol className="w-10 h-10" variant="dark" />
             <div>
               <div className="text-lg font-extrabold text-white">{SITE_INFO.name}</div>
               <div className="text-xs text-slate-400">{SITE_INFO.fullName}</div>
@@ -70,15 +69,15 @@ export default function Footer() {
 
           <div className="lg:text-right flex flex-col lg:items-end justify-between gap-3">
             <div className="inline-flex flex-col lg:items-end bg-white/5 border border-white/10 rounded-xl px-4 py-3">
-              <span className="text-xs text-slate-300">실시간 보험비교 상담센터</span>
+              <span className="text-xs text-slate-300">오토바이 보험비교 상담센터</span>
               <a
                 href={`tel:${SITE_INFO.phone}`}
                 className="text-2xl font-extrabold text-white tracking-tight mt-0.5 hover:text-slate-200"
               >
                 {SITE_INFO.phone}
               </a>
-              <span className="text-[11px] text-slate-400 mt-0.5">
-                평일 09:00 ~ 18:00 (카톡 24시간 접수)
+              <span className="text-[15px] text-slate-400 mt-0.5">
+                평일 09:00 ~ 17:00 (온라인 24시간 접수)
               </span>
             </div>
             <p className="text-xs text-slate-400">

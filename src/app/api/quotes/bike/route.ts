@@ -1,11 +1,29 @@
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { isAdminAuthenticated } from "@/lib/auth";
+import { sendBikeQuoteEmail } from "@/lib/mailer";
 import {
   maskCustomerName,
   extractBirthYearLabel,
   extractCcShortLabel,
+  resolveQuoteStatus,
 } from "@/lib/constants";
+
+const MAX_QUOTES_RETAINED = 10;
+
+async function pruneOldBikeQuotes() {
+  const latest = await prisma.bikeQuote.findMany({
+    orderBy: [{ createdAt: "desc" }, { id: "desc" }],
+    take: MAX_QUOTES_RETAINED,
+    select: { id: true },
+  });
+  const keepIds = latest.map((item) => item.id);
+  if (keepIds.length > 0) {
+    await prisma.bikeQuote.deleteMany({
+      where: { id: { notIn: keepIds } },
+    });
+  }
+}
 
 export async function GET(request: NextRequest) {
   try {
@@ -19,14 +37,19 @@ export async function GET(request: NextRequest) {
       }
       const quotes = await prisma.bikeQuote.findMany({
         orderBy: { createdAt: "desc" },
-        take: 100,
+        take: MAX_QUOTES_RETAINED,
       });
-      return NextResponse.json({ quotes });
+      return NextResponse.json({
+        quotes: quotes.map((q) => ({
+          ...q,
+          status: resolveQuoteStatus(q.status, q.createdAt),
+        })),
+      });
     }
 
     const recent = await prisma.bikeQuote.findMany({
       orderBy: { createdAt: "desc" },
-      take: 12,
+      take: MAX_QUOTES_RETAINED,
     });
 
     const publicList = recent.map((q) => ({
@@ -37,7 +60,7 @@ export async function GET(request: NextRequest) {
       displacementShort: extractCcShortLabel(q.displacement),
       usageType: q.usageType,
       summary: `${maskCustomerName(q.customerName)} ${extractBirthYearLabel(q.birthDate)} ${q.ageLimit} ${extractCcShortLabel(q.displacement)} ${q.usageType === "가정용" ? "책임보험" : q.usageType}`,
-      status: q.status,
+      status: resolveQuoteStatus(q.status, q.createdAt),
       createdAt: q.createdAt,
     }));
 
@@ -99,9 +122,30 @@ export async function POST(request: NextRequest) {
       },
     });
 
+    // 개인정보 보호: 최신 10건만 유지하고 이전 데이터는 DB에서 영구 삭제
+    await pruneOldBikeQuotes();
+
+    // 5990524@naver.com 으로 상담신청 알림 이메일 발송 (실패해도 DB 접수는 정상 유지)
+    const mailSent = await sendBikeQuoteEmail({
+      id: created.id,
+      customerName: created.customerName,
+      phone: created.phone,
+      birthDate: created.birthDate,
+      displacement: created.displacement,
+      usageType: created.usageType,
+      discountGrade: created.discountGrade,
+      career: created.career,
+      violation: created.violation,
+      ageLimit: created.ageLimit,
+      driverLimit: created.driverLimit,
+      propertyDamage: created.propertyDamage,
+      memo: created.memo,
+    });
+
     return NextResponse.json(
       {
         success: true,
+        mailSent,
         quote: {
           id: created.id,
           maskedName: maskCustomerName(created.customerName),

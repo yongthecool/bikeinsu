@@ -3,7 +3,9 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useState } from "react";
-import { Phone, Menu, X, ChevronDown, ShieldCheck, MessageCircle } from "lucide-react";
+import { Phone, Menu, X, ChevronDown } from "lucide-react";
+import KakaoTalkIcon from "@/components/KakaoTalkIcon";
+import BrandLogo from "@/components/BrandLogo";
 import { SITE_INFO } from "@/lib/constants";
 
 const SUPPORT_SUBMENUS = [
@@ -56,18 +58,8 @@ export default function Header() {
       {/* 메인 네비게이션 */}
       <div className="max-w-7xl mx-auto px-4 sm:px-6 h-16 sm:h-20 flex items-center justify-between gap-4">
         {/* 로고 */}
-        <Link href="/" className="flex items-center gap-2.5 shrink-0 group">
-          <div className="w-10 h-10 rounded-lg bg-[#001C54] flex items-center justify-center text-white shadow-xs group-hover:bg-[#00388C] transition-colors">
-            <ShieldCheck className="w-5 h-5" />
-          </div>
-          <div>
-            <div className="text-xl sm:text-2xl font-extrabold tracking-tight text-[#001C54] leading-none">
-              오토바이<span className="text-[#00388C]">보험넷</span>
-            </div>
-            <div className="text-[11px] font-semibold text-slate-500 mt-0.5 tracking-wider">
-              BIKEINSU.NET · 실시간 비교견적
-            </div>
-          </div>
+        <Link href="/" className="shrink-0 group transition-opacity hover:opacity-90">
+          <BrandLogo variant="light" />
         </Link>
 
         {/* 데스크탑 메뉴 */}
@@ -142,10 +134,10 @@ export default function Header() {
             href={SITE_INFO.kakaoUrl}
             target="_blank"
             rel="noopener noreferrer"
-            className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg bg-[#001C54] hover:bg-[#00388C] text-white font-bold text-xs sm:text-sm shadow-xs transition-colors"
+            className="inline-flex items-center gap-2 px-3 py-1.5 rounded-lg bg-[#001C54] hover:bg-[#00388C] text-white font-bold text-xs sm:text-sm shadow-xs transition-colors"
           >
-            <MessageCircle className="w-4 h-4 text-[#FEE500] fill-[#FEE500]" />
-            <span>카톡상담</span>
+            <KakaoTalkIcon className="w-6 h-6" />
+            <span>1:1 카톡상담</span>
           </a>
 
           <button

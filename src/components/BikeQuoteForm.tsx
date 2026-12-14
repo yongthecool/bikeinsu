@@ -33,7 +33,7 @@ const TOOLTIPS: Record<string, string> = {
 
 export default function BikeQuoteForm({
   showMemo = false,
-  buttonLabel = "실시간견적보기",
+  buttonLabel = "비교견적 신청하기",
   compact = false,
   onSuccess,
 }: BikeQuoteFormProps) {
@@ -137,7 +137,7 @@ export default function BikeQuoteForm({
           <div className="rounded-xl bg-emerald-50 border border-emerald-200 p-3.5 text-sm text-emerald-900 flex items-start gap-2.5">
             <CheckCircle2 className="w-5 h-5 text-emerald-600 shrink-0 mt-0.5" />
             <div className="flex-1">
-              <div className="font-bold">실시간 비교견적 신청이 정상 접수되었습니다!</div>
+              <div className="font-bold">비교견적 신청이 정상 접수되었습니다!</div>
               <div className="text-xs text-emerald-800 mt-0.5">
                 접수내역: <strong>{submittedSummary}</strong> — 담당 전문 상담원이 5개 보험사 최저가를 비교하여 빠르게 연락드리겠습니다.
               </div>
@@ -432,7 +432,7 @@ export default function BikeQuoteForm({
             </div>
             <div className="text-xs text-slate-600 leading-relaxed space-y-2 max-h-64 overflow-y-auto bg-slate-50 p-3.5 rounded-xl border border-slate-200">
               <p>
-                <strong>1. 수집 목적:</strong> 오토바이보험 및 자동차보험 실시간 비교견적 산출 및 전문 상담 안내
+                <strong>1. 수집 목적:</strong> 오토바이보험 및 자동차보험 비교견적 산출 및 전문 상담 안내
               </p>
               <p>
                 <strong>2. 수집 항목:</strong> 성명, 휴대폰번호, 생년월일, 차량/이륜차 가입조건 정보

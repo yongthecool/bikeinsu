@@ -371,6 +371,7 @@ export default function AdminPage() {
                     >
                       <option value="견적요청">견적요청</option>
                       <option value="상담중">상담중</option>
+                      <option value="상담완료">상담완료</option>
                       <option value="가입완료">가입완료</option>
                     </select>
                   </td>
@@ -439,6 +440,7 @@ export default function AdminPage() {
                     >
                       <option value="견적요청">견적요청</option>
                       <option value="상담중">상담중</option>
+                      <option value="상담완료">상담완료</option>
                       <option value="가입완료">가입완료</option>
                     </select>
                   </td>

@@ -2,6 +2,8 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { prisma } from "@/lib/prisma";
+import { isAdminAuthenticated } from "@/lib/auth";
+import AdminDeletePostButton from "@/components/AdminDeletePostButton";
 import { ArrowLeft, Calendar, Eye, User } from "lucide-react";
 
 export const dynamic = "force-dynamic";
@@ -40,6 +42,8 @@ export default async function NoticeDetailPage({
     data: { views: { increment: 1 } },
   });
 
+  const isAdmin = await isAdminAuthenticated();
+
   return (
     <div className="space-y-5">
       <article className="bg-white rounded-2xl border border-slate-200 shadow-xs overflow-hidden">
@@ -68,12 +72,17 @@ export default async function NoticeDetailPage({
         </div>
       </article>
 
-      <Link
-        href="/support/notice"
-        className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-white border border-slate-200 text-sm font-bold text-slate-700 hover:border-[#1D63ED] hover:text-[#1D63ED]"
-      >
-        <ArrowLeft className="w-4 h-4" /> 목록으로
-      </Link>
+      <div className="flex justify-between items-center">
+        <Link
+          href="/support/notice"
+          className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-white border border-slate-200 text-sm font-bold text-slate-700 hover:border-[#00388C] hover:text-[#00388C]"
+        >
+          <ArrowLeft className="w-4 h-4" /> 목록으로
+        </Link>
+        {isAdmin && (
+          <AdminDeletePostButton postId={post.id} redirectTo="/support/notice" />
+        )}
+      </div>
     </div>
   );
 }

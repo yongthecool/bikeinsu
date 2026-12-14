@@ -1,6 +1,24 @@
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { isAdminAuthenticated } from "@/lib/auth";
+import { sendCarQuoteEmail } from "@/lib/mailer";
+import { resolveQuoteStatus } from "@/lib/constants";
+
+const MAX_QUOTES_RETAINED = 10;
+
+async function pruneOldCarQuotes() {
+  const latest = await prisma.carQuote.findMany({
+    orderBy: [{ createdAt: "desc" }, { id: "desc" }],
+    take: MAX_QUOTES_RETAINED,
+    select: { id: true },
+  });
+  const keepIds = latest.map((item) => item.id);
+  if (keepIds.length > 0) {
+    await prisma.carQuote.deleteMany({
+      where: { id: { notIn: keepIds } },
+    });
+  }
+}
 
 export async function GET() {
   if (!(await isAdminAuthenticated())) {
@@ -9,9 +27,14 @@ export async function GET() {
   try {
     const quotes = await prisma.carQuote.findMany({
       orderBy: { createdAt: "desc" },
-      take: 100,
+      take: MAX_QUOTES_RETAINED,
     });
-    return NextResponse.json({ quotes });
+    return NextResponse.json({
+      quotes: quotes.map((q) => ({
+        ...q,
+        status: resolveQuoteStatus(q.status, q.createdAt),
+      })),
+    });
   } catch (error) {
     console.error("GET /api/quotes/car error:", error);
     return NextResponse.json({ error: "조회 중 오류가 발생했습니다." }, { status: 500 });
@@ -59,7 +82,22 @@ export async function POST(request: NextRequest) {
       },
     });
 
-    return NextResponse.json({ success: true, id: created.id }, { status: 201 });
+    // 개인정보 보호: 최신 10건만 유지하고 이전 데이터는 DB에서 영구 삭제
+    await pruneOldCarQuotes();
+
+    // 5990524@naver.com 으로 자동차보험 상담신청 알림 이메일 발송
+    const mailSent = await sendCarQuoteEmail({
+      id: created.id,
+      customerName: created.customerName,
+      phone: created.phone,
+      birthDate: created.birthDate,
+      carModel: created.carModel,
+      carNumber: created.carNumber,
+      expiryDate: created.expiryDate,
+      memo: created.memo,
+    });
+
+    return NextResponse.json({ success: true, id: created.id, mailSent }, { status: 201 });
   } catch (error) {
     console.error("POST /api/quotes/car error:", error);
     return NextResponse.json({ error: "자동차보험 견적 신청 중 오류가 발생했습니다." }, { status: 500 });

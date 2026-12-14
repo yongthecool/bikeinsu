@@ -22,15 +22,12 @@ export const PARTNER_INSURERS = [
 ];
 
 export const INSURER_CALL_CENTERS = [
-  { name: "현대해상", tel: "1588-5656", partner: true },
-  { name: "DB손해보험 (구 동부화재)", tel: "1588-0100", partner: true },
-  { name: "KB손해보험 (구 LIG화재)", tel: "1544-0077", partner: true },
-  { name: "삼성화재", tel: "1588-5114", partner: true },
-  { name: "메리츠화재", tel: "1566-7711", partner: true },
-  { name: "한화손해보험", tel: "1566-8000", partner: false },
-  { name: "흥국화재", tel: "1688-3550", partner: false },
-  { name: "롯데손해보험", tel: "1588-3344", partner: false },
-  { name: "MG손해보험 (구 그린화재)", tel: "1588-5959", partner: false },
+  { name: "현대해상", tel: "1588-5656", partner: true, logo: "/images/insurers/hyundai.png" },
+  { name: "DB손해보험 (구 동부화재)", tel: "1588-0100", partner: true, logo: "/images/insurers/db.png" },
+  { name: "KB손해보험 (구 LIG화재)", tel: "1544-0077", partner: true, logo: "/images/insurers/kb.png" },
+  { name: "삼성화재", tel: "1588-5114", partner: true, logo: "/images/insurers/samsung.png" },
+  { name: "메리츠화재", tel: "1566-7711", partner: true, logo: "/images/insurers/meritz.png" },
+  { name: "한화손해보험", tel: "1566-8000", partner: false, logo: "/images/insurers/hanwha.png" },
 ];
 
 export const BIKE_FORM_OPTIONS = {
@@ -103,5 +100,34 @@ export function extractCcShortLabel(displacement: string): string {
   if (displacement.includes("101cc~260cc")) return "125~250cc";
   if (displacement.includes("260cc 초과")) return "260cc초과";
   return displacement;
+}
+
+/**
+ * 한국시간(KST) 기준 YYYY-MM-DD 날짜 문자열 반환
+ */
+function getKstDateString(date: Date): string {
+  return new Intl.DateTimeFormat("en-CA", {
+    timeZone: "Asia/Seoul",
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit",
+  }).format(date);
+}
+
+/**
+ * 상담신청 당일은 '견적요청' 유지,
+ * 신청일 다음날 한국시간 자정(00:00) 이후에는 자동으로 '상담완료' 표시
+ */
+export function resolveQuoteStatus(status: string, createdAt: Date | string): string {
+  const created = typeof createdAt === "string" ? new Date(createdAt) : createdAt;
+  if (Number.isNaN(created.getTime())) return status;
+
+  const createdDay = getKstDateString(created);
+  const today = getKstDateString(new Date());
+
+  if (createdDay < today && (status === "견적요청" || status === "상담중")) {
+    return "상담완료";
+  }
+  return status;
 }
 

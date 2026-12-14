@@ -7,6 +7,7 @@ import {
   extractBirthYearLabel,
   extractCcShortLabel,
   maskCustomerName,
+  resolveQuoteStatus,
 } from "@/lib/constants";
 import HomeInteractiveSection from "@/components/HomeInteractiveSection";
 import PenaltyCalculator from "@/components/PenaltyCalculator";
@@ -17,10 +18,10 @@ import {
   CreditCard,
   FileText,
   HelpCircle,
-  MessageCircle,
   UserCheck,
   Car,
 } from "lucide-react";
+import KakaoTalkIcon from "@/components/KakaoTalkIcon";
 
 export const dynamic = "force-dynamic";
 
@@ -52,7 +53,7 @@ export default async function HomePage() {
     displacementShort: extractCcShortLabel(q.displacement),
     usageType: q.usageType,
     summary: `${maskCustomerName(q.customerName)} ${extractBirthYearLabel(q.birthDate)} ${q.ageLimit} ${extractCcShortLabel(q.displacement)} ${q.usageType === "가정용" ? "책임보험" : q.usageType}`,
-    status: q.status,
+    status: resolveQuoteStatus(q.status, q.createdAt),
     createdAt: q.createdAt.toISOString(),
   }));
 
@@ -77,9 +78,10 @@ export default async function HomePage() {
           </div>
           <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3.5">
             {PARTNER_INSURERS.map((insurer) => (
-              <div
+              <Link
                 key={insurer.name}
-                className="rounded-xl bg-white border border-slate-200 hover:border-[#00388C]/50 px-4 py-5 flex flex-col items-center justify-center text-center transition-all hover:shadow-sm"
+                href="/quote/bike"
+                className="rounded-xl bg-white border border-slate-200 hover:border-[#00388C] px-4 py-5 flex flex-col items-center justify-center text-center transition-all hover:shadow-sm"
               >
                 <div className="h-14 w-full flex items-center justify-center">
                   {/* eslint-disable-next-line @next/next/no-img-element */}
@@ -90,7 +92,7 @@ export default async function HomePage() {
                   />
                 </div>
                 <span className="sr-only">{insurer.name}</span>
-              </div>
+              </Link>
             ))}
           </div>
         </div>
@@ -296,13 +298,18 @@ export default async function HomePage() {
                 href={SITE_INFO.kakaoUrl}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="rounded-xl bg-[#001C54] hover:bg-[#00388C] text-white p-4 transition-colors"
+                className="rounded-xl bg-[#001C54] hover:bg-[#00388C] text-white p-4 transition-colors flex flex-col justify-between"
               >
-                <span className="inline-flex w-6 h-6 rounded-full bg-[#FEE500] items-center justify-center mb-2">
-                  <MessageCircle className="w-3.5 h-3.5 text-[#191919] fill-[#191919]" />
-                </span>
-                <div className="font-extrabold text-sm text-white">카카오톡 실시간 상담</div>
-                <div className="text-xs text-slate-300 mt-0.5">클릭 시 오픈채팅 바로연결</div>
+                <div className="flex items-center justify-between mb-2">
+                  <KakaoTalkIcon className="w-8 h-8" showBadge />
+                  <span className="text-[10px] font-bold px-2 py-0.5 rounded bg-[#FEE500] text-[#191919]">
+                    바로가기 &gt;
+                  </span>
+                </div>
+                <div>
+                  <div className="font-extrabold text-sm text-white">1:1 카카오톡 상담</div>
+                  <div className="text-xs text-slate-300 mt-0.5">전문 상담사가 빠르게 안내</div>
+                </div>
               </a>
             </div>
           </div>
