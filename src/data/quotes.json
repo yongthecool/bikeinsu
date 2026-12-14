@@ -1,0 +1,69 @@
+[
+  {
+    "id": 1006,
+    "maskedName": "이**",
+    "birthYear": "89년생",
+    "ageLimit": "만30세이상",
+    "displacementShort": "50cc미만",
+    "usageType": "가정용",
+    "summary": "이** 89년생 만30세이상 50cc미만 책임보험",
+    "status": "상담완료",
+    "createdAt": "2026-12-03T01:00:00.000Z"
+  },
+  {
+    "id": 1005,
+    "maskedName": "박**",
+    "birthYear": "92년생",
+    "ageLimit": "만26세이상",
+    "displacementShort": "125~250cc",
+    "usageType": "유상운송용(배달/퀵)",
+    "summary": "박** 92년생 만26세이상 125~250cc 유상운송용(배달/퀵)",
+    "status": "상담완료",
+    "createdAt": "2026-12-03T01:00:00.000Z"
+  },
+  {
+    "id": 1004,
+    "maskedName": "김**",
+    "birthYear": "85년생",
+    "ageLimit": "만26세이상",
+    "displacementShort": "125~250cc",
+    "usageType": "비유상운송용(업무용)",
+    "summary": "김** 85년생 만26세이상 125~250cc 비유상운송용(업무용)",
+    "status": "상담완료",
+    "createdAt": "2026-12-03T01:00:00.000Z"
+  },
+  {
+    "id": 1003,
+    "maskedName": "곽**",
+    "birthYear": "83년생",
+    "ageLimit": "만26세이상",
+    "displacementShort": "100cc",
+    "usageType": "가정용",
+    "summary": "곽** 83년생 만26세이상 100cc 책임보험",
+    "status": "상담완료",
+    "createdAt": "2026-12-03T01:00:00.000Z"
+  },
+  {
+    "id": 1002,
+    "maskedName": "김**",
+    "birthYear": "74년생",
+    "ageLimit": "만30세이상",
+    "displacementShort": "125~250cc",
+    "usageType": "가정용",
+    "summary": "김** 74년생 만30세이상 125~250cc 책임보험",
+    "status": "상담완료",
+    "createdAt": "2026-12-03T01:00:00.000Z"
+  },
+  {
+    "id": 1001,
+    "maskedName": "김**",
+    "birthYear": "77년생",
+    "ageLimit": "만30세이상",
+    "displacementShort": "125~250cc",
+    "usageType": "가정용",
+    "summary": "김** 77년생 만30세이상 125~250cc 책임보험",
+    "status": "상담완료",
+    "createdAt": "2026-12-03T01:00:00.000Z"
+  }
+]
+

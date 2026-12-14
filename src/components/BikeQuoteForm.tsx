@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { BIKE_FORM_OPTIONS } from "@/lib/constants";
+import { submitBikeQuote } from "@/lib/gas-client";
 import { CheckCircle2, HelpCircle, Send, X } from "lucide-react";
 
 export interface PublicQuoteItem {
@@ -82,35 +83,24 @@ export default function BikeQuoteForm({
 
     setSubmitting(true);
     try {
-      const res = await fetch("/api/quotes/bike", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          customerName,
-          phone: fullPhone,
-          birthDate,
-          displacement,
-          usageType,
-          discountGrade,
-          career,
-          violation,
-          ageLimit,
-          driverLimit,
-          propertyDamage,
-          memo,
-          privacyAgreed,
-        }),
+      const created = await submitBikeQuote({
+        customerName,
+        phone: fullPhone,
+        birthDate,
+        displacement,
+        usageType,
+        discountGrade,
+        career,
+        violation,
+        ageLimit,
+        driverLimit,
+        propertyDamage,
+        memo,
       });
 
-      const data = await res.json();
-      if (!res.ok) {
-        setErrorMsg(data.error || "견적 신청 중 오류가 발생했습니다.");
-        return;
-      }
-
-      setSubmittedSummary(data.quote?.summary || `${customerName}님 견적 요청이 접수되었습니다.`);
-      if (onSuccess && data.quote) {
-        onSuccess(data.quote);
+      setSubmittedSummary(created.summary || `${customerName}님 견적 요청이 접수되었습니다.`);
+      if (onSuccess) {
+        onSuccess(created);
       }
 
       // 폼 초기화
@@ -119,8 +109,10 @@ export default function BikeQuoteForm({
       setPhone3("");
       setBirthDate("");
       setMemo("");
-    } catch {
-      setErrorMsg("네트워크 오류가 발생했습니다. 잠시 후 다시 시도해 주세요.");
+    } catch (err) {
+      setErrorMsg(
+        err instanceof Error ? err.message : "네트워크 오류가 발생했습니다. 잠시 후 다시 시도해 주세요."
+      );
     } finally {
       setSubmitting(false);
     }

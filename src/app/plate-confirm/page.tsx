@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { INSURER_CALL_CENTERS, SITE_INFO } from "@/lib/constants";
+import { INSURER_CALL_CENTERS, SITE_INFO, withBasePath } from "@/lib/constants";
 import PenaltyCalculator from "@/components/PenaltyCalculator";
 import KakaoTalkIcon from "@/components/KakaoTalkIcon";
 import { FileCheck2, Printer, Mail, Phone, Info } from "lucide-react";
@@ -95,7 +95,7 @@ export default function PlateConfirmPage() {
                     <div className="h-11 flex items-center">
                       {/* eslint-disable-next-line @next/next/no-img-element */}
                       <img
-                        src={item.logo}
+                        src={withBasePath(item.logo)}
                         alt={item.name}
                         className="max-h-10 max-w-[120px] object-contain"
                       />

@@ -1,14 +1,11 @@
 import Link from "next/link";
-import { prisma } from "@/lib/prisma";
 import {
   CREDIT_CARD_BENEFITS,
   PARTNER_INSURERS,
   SITE_INFO,
-  extractBirthYearLabel,
-  extractCcShortLabel,
-  maskCustomerName,
-  resolveQuoteStatus,
+  withBasePath,
 } from "@/lib/constants";
+import { getStaticPosts, getStaticQuotes } from "@/lib/gas-client";
 import HomeInteractiveSection from "@/components/HomeInteractiveSection";
 import PenaltyCalculator from "@/components/PenaltyCalculator";
 import {
@@ -23,39 +20,11 @@ import {
 } from "lucide-react";
 import KakaoTalkIcon from "@/components/KakaoTalkIcon";
 
-export const dynamic = "force-dynamic";
-
-export default async function HomePage() {
-  const [recentQuotes, notices, qnas, infos] = await Promise.all([
-    prisma.bikeQuote.findMany({ orderBy: { createdAt: "desc" }, take: 8 }),
-    prisma.post.findMany({
-      where: { boardType: "NOTICE" },
-      orderBy: { createdAt: "desc" },
-      take: 5,
-    }),
-    prisma.post.findMany({
-      where: { boardType: "QNA" },
-      orderBy: { createdAt: "desc" },
-      take: 5,
-    }),
-    prisma.post.findMany({
-      where: { boardType: "INFO" },
-      orderBy: { createdAt: "desc" },
-      take: 5,
-    }),
-  ]);
-
-  const initialQuotes = recentQuotes.map((q) => ({
-    id: q.id,
-    maskedName: maskCustomerName(q.customerName),
-    birthYear: extractBirthYearLabel(q.birthDate),
-    ageLimit: q.ageLimit,
-    displacementShort: extractCcShortLabel(q.displacement),
-    usageType: q.usageType,
-    summary: `${maskCustomerName(q.customerName)} ${extractBirthYearLabel(q.birthDate)} ${q.ageLimit} ${extractCcShortLabel(q.displacement)} ${q.usageType === "가정용" ? "책임보험" : q.usageType}`,
-    status: resolveQuoteStatus(q.status, q.createdAt),
-    createdAt: q.createdAt.toISOString(),
-  }));
+export default function HomePage() {
+  const initialQuotes = getStaticQuotes();
+  const notices = getStaticPosts("NOTICE").slice(0, 5);
+  const qnas = getStaticPosts("QNA").slice(0, 5);
+  const infos = getStaticPosts("INFO").slice(0, 5);
 
   const now = new Date();
   const todayLabel = `${String(now.getMonth() + 1).padStart(2, "0")}/${String(now.getDate()).padStart(2, "0")}`;
@@ -86,7 +55,7 @@ export default async function HomePage() {
                 <div className="h-14 w-full flex items-center justify-center">
                   {/* eslint-disable-next-line @next/next/no-img-element */}
                   <img
-                    src={insurer.logo}
+                    src={withBasePath(insurer.logo)}
                     alt={insurer.name}
                     className="max-h-13 max-w-[130px] object-contain"
                   />
@@ -126,14 +95,11 @@ export default async function HomePage() {
                       {post.title}
                     </span>
                     <span className="text-[11px] text-slate-400 shrink-0">
-                      {post.createdAt.toISOString().slice(5, 10)}
+                      {post.createdAt.slice(5, 10)}
                     </span>
                   </Link>
                 </li>
               ))}
-              {notices.length === 0 && (
-                <li className="py-6 text-center text-xs text-slate-400">등록된 공지사항이 없습니다.</li>
-              )}
             </ul>
           </div>
 
@@ -173,9 +139,6 @@ export default async function HomePage() {
                   </Link>
                 </li>
               ))}
-              {qnas.length === 0 && (
-                <li className="py-6 text-center text-xs text-slate-400">등록된 질문이 없습니다.</li>
-              )}
             </ul>
           </div>
 
@@ -204,14 +167,11 @@ export default async function HomePage() {
                       {post.title}
                     </span>
                     <span className="text-[11px] text-slate-400 shrink-0">
-                      {post.createdAt.toISOString().slice(5, 10)}
+                      {post.createdAt.slice(5, 10)}
                     </span>
                   </Link>
                 </li>
               ))}
-              {infos.length === 0 && (
-                <li className="py-6 text-center text-xs text-slate-400">등록된 보험정보가 없습니다.</li>
-              )}
             </ul>
           </div>
         </div>
@@ -220,14 +180,11 @@ export default async function HomePage() {
       {/* 5. 미가입과태료계산기 & 6. 신용카드 무이자 안내 & 7. 카톡상담 바로가기 */}
       <section className="max-w-7xl mx-auto px-4 sm:px-6">
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
-          {/* 좌측: 미가입과태료계산기 */}
           <div className="lg:col-span-7">
             <PenaltyCalculator showTable={false} />
           </div>
 
-          {/* 우측: 신용카드 무이자 안내 + 바로가기 카드 */}
           <div className="lg:col-span-5 space-y-5">
-            {/* 신용카드 무이자 안내 */}
             <div className="bg-white rounded-2xl border border-slate-200 shadow-xs overflow-hidden">
               <div className="bg-[#001C54] px-5 py-4 text-white flex items-center justify-between">
                 <div className="flex items-center gap-2.5">
@@ -259,7 +216,6 @@ export default async function HomePage() {
               </div>
             </div>
 
-            {/* 주요 서비스 빠른 바로가기 (절제된 금융권 톤) */}
             <div className="grid grid-cols-2 gap-3">
               <Link
                 href="/plate-confirm"

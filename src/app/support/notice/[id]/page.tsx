@@ -1,12 +1,13 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { prisma } from "@/lib/prisma";
-import { isAdminAuthenticated } from "@/lib/auth";
+import { getStaticPostById, getStaticPosts } from "@/lib/gas-client";
 import AdminDeletePostButton from "@/components/AdminDeletePostButton";
 import { ArrowLeft, Calendar, Eye, User } from "lucide-react";
 
-export const dynamic = "force-dynamic";
+export function generateStaticParams() {
+  return getStaticPosts("NOTICE").map((p) => ({ id: String(p.id) }));
+}
 
 export async function generateMetadata({
   params,
@@ -14,10 +15,8 @@ export async function generateMetadata({
   params: Promise<{ id: string }>;
 }): Promise<Metadata> {
   const { id } = await params;
-  const numericId = Number(id);
-  if (!Number.isInteger(numericId)) return { title: "공지사항" };
-  const post = await prisma.post.findUnique({ where: { id: numericId } });
-  if (!post) return { title: "게시글을 찾을 수 없습니다" };
+  const post = getStaticPostById(Number(id));
+  if (!post) return { title: "공지사항" };
 
   return {
     title: `${post.title} - 공지사항`,
@@ -31,27 +30,17 @@ export default async function NoticeDetailPage({
   params: Promise<{ id: string }>;
 }) {
   const { id } = await params;
-  const numericId = Number(id);
-  if (!Number.isInteger(numericId)) notFound();
-
-  const post = await prisma.post.findUnique({ where: { id: numericId } });
+  const post = getStaticPostById(Number(id));
   if (!post || post.boardType !== "NOTICE") notFound();
-
-  await prisma.post.update({
-    where: { id: numericId },
-    data: { views: { increment: 1 } },
-  });
-
-  const isAdmin = await isAdminAuthenticated();
 
   return (
     <div className="space-y-5">
       <article className="bg-white rounded-2xl border border-slate-200 shadow-xs overflow-hidden">
         <div className="p-6 border-b border-slate-100 space-y-3">
-          <span className="inline-block px-2.5 py-0.5 rounded-full bg-blue-100 text-[#1D63ED] text-xs font-bold">
+          <span className="inline-block px-2.5 py-0.5 rounded-md bg-[#E6EEFB] text-[#00388C] text-xs font-bold">
             공지사항
           </span>
-          <h1 className="text-xl sm:text-2xl font-extrabold text-slate-900">
+          <h1 className="text-xl sm:text-2xl font-extrabold text-[#001C54]">
             {post.title}
           </h1>
           <div className="flex flex-wrap items-center gap-4 text-xs text-slate-500">
@@ -59,10 +48,10 @@ export default async function NoticeDetailPage({
               <User className="w-3.5 h-3.5" /> {post.authorName}
             </span>
             <span className="inline-flex items-center gap-1">
-              <Calendar className="w-3.5 h-3.5" /> {post.createdAt.toISOString().slice(0, 10)}
+              <Calendar className="w-3.5 h-3.5" /> {post.createdAt.slice(0, 10)}
             </span>
             <span className="inline-flex items-center gap-1">
-              <Eye className="w-3.5 h-3.5" /> 조회 {post.views + 1}
+              <Eye className="w-3.5 h-3.5" /> 조회 {post.views}
             </span>
           </div>
         </div>
@@ -79,11 +68,8 @@ export default async function NoticeDetailPage({
         >
           <ArrowLeft className="w-4 h-4" /> 목록으로
         </Link>
-        {isAdmin && (
-          <AdminDeletePostButton postId={post.id} redirectTo="/support/notice" />
-        )}
+        <AdminDeletePostButton postId={post.id} redirectTo="/support/notice" />
       </div>
     </div>
   );
 }
-

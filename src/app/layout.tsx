@@ -13,8 +13,10 @@ const notoSansKr = Noto_Sans_KR({
   display: "swap",
 });
 
+const siteUrl = process.env.NEXT_PUBLIC_SITE_URL || SITE_INFO.domain;
+
 export const metadata: Metadata = {
-  metadataBase: new URL(process.env.NEXT_PUBLIC_SITE_URL || SITE_INFO.domain),
+  metadataBase: new URL(siteUrl),
   title: {
     default: "오토바이보험넷 | 실시간 오토바이보험 비교견적 (1599-0524)",
     template: "%s | 오토바이보험넷",
@@ -33,21 +35,54 @@ export const metadata: Metadata = {
     "유상운송 보험",
     "자동차보험 비교견적",
   ],
+  alternates: {
+    canonical: siteUrl,
+  },
   openGraph: {
     type: "website",
     locale: "ko_KR",
     siteName: SITE_INFO.name,
-    title: "오토바이보험넷 | 실시간 오토바이보험 비교견적",
+    title: "오토바이보험넷 | 실시간 오토바이보험 비교견적 (1599-0524)",
     description:
-      "5대 주요 보험사 오토바이보험 실시간 비교견적 서비스. 빠르고 간편하게 최저가 보험료를 비교하세요. 1599-0524",
-    url: SITE_INFO.domain,
+      "현대·DB·KB·삼성·메리츠 5대 손해보험사 오토바이보험 실시간 비교견적 서비스. 빠르고 간편하게 비교하세요.",
+    url: siteUrl,
   },
   robots: {
     index: true,
     follow: true,
+    googleBot: {
+      index: true,
+      follow: true,
+      "max-snippet": -1,
+      "max-image-preview": "large",
+    },
   },
-  // 네이버 서치어드바이저 소유 확인 시 아래 verification 값을 등록하세요.
-  // verification: { other: { "naver-site-verification": "YOUR_NAVER_TOKEN" } },
+  // 네이버 서치어드바이저 및 구글 서치콘솔 소유 확인 코드 (발급 후 값만 채우세요)
+  verification: {
+    google: process.env.NEXT_PUBLIC_GOOGLE_VERIFICATION || undefined,
+    other: process.env.NEXT_PUBLIC_NAVER_VERIFICATION
+      ? { "naver-site-verification": process.env.NEXT_PUBLIC_NAVER_VERIFICATION }
+      : undefined,
+  },
+};
+
+const jsonLd = {
+  "@context": "https://schema.org",
+  "@type": "InsuranceAgency",
+  name: SITE_INFO.name,
+  legalName: SITE_INFO.fullName,
+  url: siteUrl,
+  telephone: SITE_INFO.phone,
+  email: SITE_INFO.email,
+  address: {
+    "@type": "PostalAddress",
+    streetAddress: SITE_INFO.address,
+    addressLocality: "강남구",
+    addressRegion: "서울특별시",
+    addressCountry: "KR",
+  },
+  description:
+    "현대해상, DB손해보험, KB손해보험, 삼성화재, 메리츠화재 오토바이보험 및 자동차보험 실시간 비교견적 전문 대리점",
 };
 
 export default function RootLayout({
@@ -57,7 +92,11 @@ export default function RootLayout({
 }>) {
   return (
     <html lang="ko" className={`${notoSansKr.variable} h-full antialiased`}>
-      <body className="min-h-full flex flex-col bg-slate-50 text-slate-900">
+      <body className="min-h-full flex flex-col bg-[#F5F7FA] text-slate-900">
+        <script
+          type="application/ld+json"
+          dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
+        />
         <Header />
         <main className="flex-1">{children}</main>
         <Footer />

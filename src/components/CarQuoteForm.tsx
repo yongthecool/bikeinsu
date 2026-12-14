@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { CheckCircle2, Send } from "lucide-react";
+import { submitCarQuote } from "@/lib/gas-client";
 
 export default function CarQuoteForm() {
   const [customerName, setCustomerName] = useState("");
@@ -35,25 +36,15 @@ export default function CarQuoteForm() {
 
     setSubmitting(true);
     try {
-      const res = await fetch("/api/quotes/car", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          customerName,
-          phone: fullPhone,
-          birthDate,
-          carModel,
-          carNumber,
-          expiryDate,
-          memo,
-          privacyAgreed,
-        }),
+      await submitCarQuote({
+        customerName,
+        phone: fullPhone,
+        birthDate,
+        carModel,
+        carNumber,
+        expiryDate,
+        memo,
       });
-      const data = await res.json();
-      if (!res.ok) {
-        setErrorMsg(data.error || "신청 중 오류가 발생했습니다.");
-        return;
-      }
       setDone(true);
       setCustomerName("");
       setPhone2("");
@@ -63,8 +54,8 @@ export default function CarQuoteForm() {
       setCarNumber("");
       setExpiryDate("");
       setMemo("");
-    } catch {
-      setErrorMsg("네트워크 오류가 발생했습니다.");
+    } catch (err) {
+      setErrorMsg(err instanceof Error ? err.message : "네트워크 오류가 발생했습니다.");
     } finally {
       setSubmitting(false);
     }

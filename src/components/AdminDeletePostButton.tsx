@@ -1,8 +1,9 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { useRouter } from "next/navigation";
 import { Trash2 } from "lucide-react";
+import { deleteBoardPost, getStoredAdminAuth } from "@/lib/gas-client";
 
 interface AdminDeletePostButtonProps {
   postId: number;
@@ -14,27 +15,26 @@ export default function AdminDeletePostButton({
   redirectTo,
 }: AdminDeletePostButtonProps) {
   const router = useRouter();
+  const [isAdmin, setIsAdmin] = useState(false);
   const [deleting, setDeleting] = useState(false);
 
+  useEffect(() => {
+    setIsAdmin(Boolean(getStoredAdminAuth()));
+  }, []);
+
+  if (!isAdmin) return null;
+
   const handleDelete = async () => {
-    if (!confirm("이 게시글을 정말 삭제하시겠습니까? 삭제 후 복구할 수 없습니다.")) {
-      return;
-    }
+    const auth = getStoredAdminAuth();
+    if (!auth) return;
+    if (!confirm("이 게시글을 정말 삭제하시겠습니까?")) return;
 
     setDeleting(true);
     try {
-      const res = await fetch(`/api/posts/${postId}`, {
-        method: "DELETE",
-      });
-      if (!res.ok) {
-        const data = await res.json().catch(() => ({}));
-        alert(data.error || "삭제 중 오류가 발생했습니다.");
-        return;
-      }
+      await deleteBoardPost(postId, auth);
       router.push(redirectTo);
-      router.refresh();
-    } catch {
-      alert("네트워크 오류가 발생했습니다.");
+    } catch (err) {
+      alert(err instanceof Error ? err.message : "삭제 중 오류가 발생했습니다.");
     } finally {
       setDeleting(false);
     }
@@ -52,4 +52,3 @@ export default function AdminDeletePostButton({
     </button>
   );
 }
-

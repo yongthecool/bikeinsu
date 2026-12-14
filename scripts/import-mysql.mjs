@@ -1,61 +1,51 @@
 /**
- * 기존 bikeinsu.net MySQL 데이터베이스 → 신규 오토바이보험넷 DB 마이그레이션 템플릿
+ * 기존 bikeinsu.net MySQL 게시판 데이터 -> GitHub Pages 정적 SEO JSON 변환 스크립트
  *
- * 사용 방법:
- * 1. 기존 MySQL에서 게시판/견적 데이터를 JSON 또는 CSV로 내보냅니다.
- * 2. 또는 mysql2 패키지를 설치(npm install mysql2)하여 직접 조회할 수 있습니다.
- * 3. 아래 매핑 로직을 기존 테이블 컬럼명(예: g4_write_notice, g4_write_qna 등)에 맞게 수정한 뒤
- *    `node scripts/import-mysql.mjs` 로 실행하세요.
+ * 사용법:
+ * 1. 기존 MySQL에서 notice.json, qna.json, info.json 으로 내보내 migration-data/ 폴더에 넣습니다.
+ * 2. `node scripts/import-mysql.mjs` 를 실행하면 src/data/posts.json 에 병합됩니다.
+ * 3. git push 하면 GitHub Pages가 모든 게시글을 네이버·구글 노출용 정적 HTML + sitemap.xml로 자동 빌드합니다.
  */
 
-import { PrismaClient } from "@prisma/client";
 import fs from "node:fs";
+import path from "node:path";
 
-const prisma = new PrismaClient();
+const outputFile = path.resolve("src/data/posts.json");
+const existing = fs.existsSync(outputFile)
+  ? JSON.parse(fs.readFileSync(outputFile, "utf-8"))
+  : [];
 
-async function importFromJson(filePath, boardType) {
+let nextId = existing.reduce((max, p) => Math.max(max, Number(p.id) || 0), 0) + 1;
+
+function importFile(filePath, boardType) {
   if (!fs.existsSync(filePath)) {
-    console.log(`[SKIP] 파일이 없습니다: ${filePath}`);
+    console.log(`[SKIP] 파일 없음: ${filePath}`);
     return;
   }
-
   const rows = JSON.parse(fs.readFileSync(filePath, "utf-8"));
   let count = 0;
-
   for (const row of rows) {
-    // 기존 그누보드/PHP MySQL 컬럼 예시: wr_id, wr_subject, wr_content, wr_name, wr_hit, wr_datetime
-    await prisma.post.create({
-      data: {
-        boardType,
-        legacyId: row.wr_id ? Number(row.wr_id) : null,
-        title: row.wr_subject || row.title || "제목 없음",
-        content: row.wr_content || row.content || "",
-        authorName: row.wr_name || row.authorName || "관리자",
-        views: Number(row.wr_hit || row.views || 0),
-        answer: row.answer || null,
-        createdAt: row.wr_datetime ? new Date(row.wr_datetime) : new Date(),
-      },
+    existing.push({
+      id: nextId++,
+      boardType,
+      title: row.wr_subject || row.title || "제목 없음",
+      content: row.wr_content || row.content || "",
+      authorName: row.wr_name || row.authorName || "관리자",
+      views: Number(row.wr_hit || row.views || 0),
+      answer: row.answer || null,
+      answeredAt: row.answeredAt || null,
+      createdAt: row.wr_datetime
+        ? new Date(row.wr_datetime).toISOString()
+        : new Date().toISOString(),
     });
     count++;
   }
-
-  console.log(`[DONE] ${boardType}: ${count}건 이전 완료`);
+  console.log(`[DONE] ${boardType}: ${count}건 추가`);
 }
 
-async function main() {
-  console.log("기존 MySQL 데이터 마이그레이션 시작...");
-  await importFromJson("./migration-data/notice.json", "NOTICE");
-  await importFromJson("./migration-data/qna.json", "QNA");
-  await importFromJson("./migration-data/info.json", "INFO");
-  console.log("마이그레이션 작업이 종료되었습니다.");
-}
+importFile("./migration-data/notice.json", "NOTICE");
+importFile("./migration-data/qna.json", "QNA");
+importFile("./migration-data/info.json", "INFO");
 
-main()
-  .catch((e) => {
-    console.error(e);
-    process.exit(1);
-  })
-  .finally(async () => {
-    await prisma.$disconnect();
-  });
-
+fs.writeFileSync(outputFile, JSON.stringify(existing, null, 2), "utf-8");
+console.log(`저장 완료: ${outputFile} (총 ${existing.length}건)`);

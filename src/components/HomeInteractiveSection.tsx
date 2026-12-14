@@ -1,9 +1,10 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import Link from "next/link";
 import BikeQuoteForm, { PublicQuoteItem } from "@/components/BikeQuoteForm";
 import { SITE_INFO } from "@/lib/constants";
+import { fetchPublicQuotes } from "@/lib/gas-client";
 import {
   Phone,
   Printer,
@@ -28,6 +29,17 @@ export default function HomeInteractiveSection({
 }: HomeInteractiveSectionProps) {
   const [quotes, setQuotes] = useState<PublicQuoteItem[]>(initialQuotes);
   const [newestId, setNewestId] = useState<number | null>(null);
+  const [liveTodayLabel, setLiveTodayLabel] = useState(todayLabel);
+
+  useEffect(() => {
+    const now = new Date();
+    setLiveTodayLabel(
+      `${String(now.getMonth() + 1).padStart(2, "0")}/${String(now.getDate()).padStart(2, "0")}`
+    );
+    fetchPublicQuotes().then((live) => {
+      if (live.length > 0) setQuotes(live);
+    });
+  }, []);
 
   const handleNewQuote = (created: PublicQuoteItem) => {
     setQuotes((prev) => [created, ...prev].slice(0, 10));
@@ -171,7 +183,7 @@ export default function HomeInteractiveSection({
             </div>
             <div className="flex items-center gap-1.5 text-xs font-semibold text-slate-500">
               <Clock className="w-3.5 h-3.5 text-[#00388C]" />
-              오토바이보험넷 {todayLabel} 현재기준
+              오토바이보험넷 {liveTodayLabel} 현재기준
             </div>
           </div>
 

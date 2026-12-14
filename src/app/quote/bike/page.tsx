@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import BikeQuoteForm from "@/components/BikeQuoteForm";
-import { PARTNER_INSURERS, SITE_INFO } from "@/lib/constants";
+import { PARTNER_INSURERS, SITE_INFO, withBasePath } from "@/lib/constants";
 import { ShieldCheck, CheckCircle2, Phone } from "lucide-react";
 
 export const metadata: Metadata = {
@@ -42,7 +42,7 @@ export default function BikeQuotePage() {
             >
               {/* eslint-disable-next-line @next/next/no-img-element */}
               <img
-                src={ins.logo}
+                src={withBasePath(ins.logo)}
                 alt={ins.name}
                 className="max-h-8 max-w-[90px] object-contain"
               />

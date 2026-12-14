@@ -1,0 +1,337 @@
+import staticPosts from "@/data/posts.json";
+import staticQuotes from "@/data/quotes.json";
+import {
+  extractBirthYearLabel,
+  extractCcShortLabel,
+  maskCustomerName,
+  resolveQuoteStatus,
+} from "@/lib/constants";
+
+export interface PostRecord {
+  id: number;
+  boardType: "NOTICE" | "QNA" | "INFO";
+  title: string;
+  content: string;
+  authorName: string;
+  views: number;
+  answer: string | null;
+  answeredAt: string | null;
+  createdAt: string;
+}
+
+export interface PublicQuoteRecord {
+  id: number;
+  maskedName: string;
+  birthYear: string;
+  ageLimit: string;
+  displacementShort: string;
+  usageType: string;
+  summary: string;
+  status: string;
+  createdAt: string;
+}
+
+export interface AdminAuth {
+  id: string;
+  password: string;
+}
+
+export const ADMIN_STORAGE_KEY = "bikeinsu_admin_auth";
+
+export function getGasUrl(): string {
+  return (process.env.NEXT_PUBLIC_GOOGLE_SCRIPT_URL || "").trim();
+}
+
+export function getStaticPosts(boardType?: "NOTICE" | "QNA" | "INFO"): PostRecord[] {
+  const all = staticPosts as PostRecord[];
+  const filtered = boardType ? all.filter((p) => p.boardType === boardType) : all;
+  return [...filtered].sort((a, b) => (a.createdAt < b.createdAt ? 1 : -1));
+}
+
+export function getStaticPostById(id: number): PostRecord | undefined {
+  return (staticPosts as PostRecord[]).find((p) => p.id === id);
+}
+
+export function getStaticQuotes(): PublicQuoteRecord[] {
+  return (staticQuotes as PublicQuoteRecord[]).map((q) => ({
+    ...q,
+    status: resolveQuoteStatus(q.status, q.createdAt),
+  }));
+}
+
+export function getStoredAdminAuth(): AdminAuth | null {
+  if (typeof window === "undefined") return null;
+  try {
+    const raw = sessionStorage.getItem(ADMIN_STORAGE_KEY);
+    return raw ? (JSON.parse(raw) as AdminAuth) : null;
+  } catch {
+    return null;
+  }
+}
+
+export function setStoredAdminAuth(auth: AdminAuth | null) {
+  if (typeof window === "undefined") return;
+  if (auth) {
+    sessionStorage.setItem(ADMIN_STORAGE_KEY, JSON.stringify(auth));
+  } else {
+    sessionStorage.removeItem(ADMIN_STORAGE_KEY);
+  }
+}
+
+async function gasPost<T = Record<string, unknown>>(payload: Record<string, unknown>): Promise<T> {
+  const url = getGasUrl();
+  if (!url) {
+    throw new Error("Google Apps Script URL이 설정되지 않았습니다.");
+  }
+  // CORS preflight 방지를 위해 text/plain 사용 (Google Apps Script 웹 앱 표준 방식)
+  const res = await fetch(url, {
+    method: "POST",
+    headers: { "Content-Type": "text/plain;charset=utf-8" },
+    body: JSON.stringify(payload),
+    redirect: "follow",
+  });
+  const text = await res.text();
+  return JSON.parse(text) as T;
+}
+
+export async function fetchPublicQuotes(): Promise<PublicQuoteRecord[]> {
+  const url = getGasUrl();
+  const fallback = getStaticQuotes();
+  if (!url) return fallback;
+
+  try {
+    const res = await fetch(`${url}?action=getQuotes`, { redirect: "follow" });
+    const data = (await res.json()) as {
+      ok?: boolean;
+      quotes?: Array<{
+        id: number;
+        maskedName: string;
+        birthDate: string;
+        displacement: string;
+        usageType: string;
+        ageLimit: string;
+        status: string;
+        createdAt: string;
+      }>;
+    };
+    if (!data.ok || !Array.isArray(data.quotes) || data.quotes.length === 0) {
+      return fallback;
+    }
+    const live: PublicQuoteRecord[] = data.quotes.map((q) => {
+      const birthYear = extractBirthYearLabel(q.birthDate);
+      const cc = extractCcShortLabel(q.displacement);
+      return {
+        id: q.id,
+        maskedName: q.maskedName,
+        birthYear,
+        ageLimit: q.ageLimit,
+        displacementShort: cc,
+        usageType: q.usageType,
+        summary: `${q.maskedName} ${birthYear} ${q.ageLimit} ${cc} ${q.usageType === "가정용" ? "책임보험" : q.usageType}`,
+        status: resolveQuoteStatus(q.status, q.createdAt),
+        createdAt: q.createdAt,
+      };
+    });
+    // 실시간 건수가 6건 미만이면 하단에 샘플 내역 보충
+    const merged = [...live];
+    for (const s of fallback) {
+      if (merged.length >= 6) break;
+      if (!merged.some((m) => m.id === s.id)) merged.push(s);
+    }
+    return merged.slice(0, 10);
+  } catch {
+    return fallback;
+  }
+}
+
+export async function submitBikeQuote(input: {
+  customerName: string;
+  phone: string;
+  birthDate: string;
+  displacement: string;
+  usageType: string;
+  discountGrade: string;
+  career: string;
+  violation: string;
+  ageLimit: string;
+  driverLimit: string;
+  propertyDamage: string;
+  memo: string;
+}): Promise<PublicQuoteRecord> {
+  const birthYear = extractBirthYearLabel(input.birthDate);
+  const cc = extractCcShortLabel(input.displacement);
+  const masked = maskCustomerName(input.customerName);
+  const fallbackRecord: PublicQuoteRecord = {
+    id: Date.now(),
+    maskedName: masked,
+    birthYear,
+    ageLimit: input.ageLimit,
+    displacementShort: cc,
+    usageType: input.usageType,
+    summary: `${masked} ${birthYear} ${input.ageLimit} ${cc} ${input.usageType === "가정용" ? "책임보험" : input.usageType}`,
+    status: "견적요청",
+    createdAt: new Date().toISOString(),
+  };
+
+  if (!getGasUrl()) return fallbackRecord;
+
+  const data = await gasPost<{ ok?: boolean; quote?: { id: number; createdAt: string }; error?: string }>({
+    action: "createBikeQuote",
+    quote: input,
+  });
+  if (!data.ok) {
+    throw new Error(data.error || "견적 신청 처리 중 오류가 발생했습니다.");
+  }
+  return {
+    ...fallbackRecord,
+    id: data.quote?.id || fallbackRecord.id,
+    createdAt: data.quote?.createdAt || fallbackRecord.createdAt,
+  };
+}
+
+export async function submitCarQuote(input: {
+  customerName: string;
+  phone: string;
+  birthDate: string;
+  carModel: string;
+  carNumber: string;
+  expiryDate: string;
+  memo: string;
+}): Promise<void> {
+  if (!getGasUrl()) return;
+  const data = await gasPost<{ ok?: boolean; error?: string }>({
+    action: "createCarQuote",
+    quote: input,
+  });
+  if (!data.ok) {
+    throw new Error(data.error || "자동차보험 견적 신청 중 오류가 발생했습니다.");
+  }
+}
+
+export async function fetchBoardPosts(boardType: "NOTICE" | "QNA" | "INFO"): Promise<PostRecord[]> {
+  const staticList = getStaticPosts(boardType);
+  const url = getGasUrl();
+  if (!url) return staticList;
+
+  try {
+    const res = await fetch(`${url}?action=getPosts&boardType=${boardType}`, {
+      redirect: "follow",
+    });
+    const data = (await res.json()) as { ok?: boolean; posts?: PostRecord[] };
+    if (!data.ok || !Array.isArray(data.posts)) return staticList;
+
+    // 실시간 시트 글 + 정적 SEO 글 병합 (ID 중복 제거, 최신순 정렬)
+    const map = new Map<number, PostRecord>();
+    for (const p of staticList) map.set(p.id, p);
+    for (const p of data.posts) map.set(p.id, p);
+    return Array.from(map.values()).sort((a, b) => (a.createdAt < b.createdAt ? 1 : -1));
+  } catch {
+    return staticList;
+  }
+}
+
+export async function createBoardPost(
+  post: {
+    boardType: "NOTICE" | "QNA" | "INFO";
+    title: string;
+    content: string;
+    authorName: string;
+  },
+  auth?: AdminAuth | null
+): Promise<PostRecord> {
+  const data = await gasPost<{ ok?: boolean; post?: PostRecord; error?: string }>({
+    action: "createPost",
+    post,
+    auth: auth || undefined,
+  });
+  if (!data.ok || !data.post) {
+    throw new Error(data.error || "게시글 등록 중 오류가 발생했습니다.");
+  }
+  return data.post;
+}
+
+export async function answerBoardPost(id: number, answer: string, auth: AdminAuth): Promise<void> {
+  const data = await gasPost<{ ok?: boolean; error?: string }>({
+    action: "answerPost",
+    id,
+    answer,
+    auth,
+  });
+  if (!data.ok) {
+    throw new Error(data.error || "답변 저장 중 오류가 발생했습니다.");
+  }
+}
+
+export async function deleteBoardPost(id: number, auth: AdminAuth): Promise<void> {
+  const data = await gasPost<{ ok?: boolean; error?: string }>({
+    action: "deletePost",
+    id,
+    auth,
+  });
+  if (!data.ok) {
+    throw new Error(data.error || "삭제 중 오류가 발생했습니다.");
+  }
+}
+
+export async function verifyAdminLogin(auth: AdminAuth): Promise<boolean> {
+  if (!getGasUrl()) {
+    return auth.id === "admin" && auth.password === "bikeinsu2026!";
+  }
+  const data = await gasPost<{ ok?: boolean }>({
+    action: "verifyAdmin",
+    auth,
+  });
+  return Boolean(data.ok);
+}
+
+export async function adminFetchAllQuotes(auth: AdminAuth) {
+  const data = await gasPost<{
+    ok?: boolean;
+    bikeQuotes?: Array<Record<string, string | number>>;
+    carQuotes?: Array<Record<string, string | number>>;
+    error?: string;
+  }>({
+    action: "adminGetQuotes",
+    auth,
+  });
+  if (!data.ok) throw new Error(data.error || "인증 실패");
+  return {
+    bikeQuotes: (data.bikeQuotes || []).map((q) => ({
+      ...q,
+      status: resolveQuoteStatus(String(q.status || "견적요청"), String(q.createdAt || "")),
+    })),
+    carQuotes: (data.carQuotes || []).map((q) => ({
+      ...q,
+      status: resolveQuoteStatus(String(q.status || "견적요청"), String(q.createdAt || "")),
+    })),
+  };
+}
+
+export async function adminUpdateQuoteStatus(
+  quoteType: "bike" | "car",
+  id: number | string,
+  status: string,
+  auth: AdminAuth
+) {
+  await gasPost({
+    action: "updateQuoteStatus",
+    quoteType,
+    id,
+    status,
+    auth,
+  });
+}
+
+export async function adminDeleteQuote(
+  quoteType: "bike" | "car",
+  id: number | string,
+  auth: AdminAuth
+) {
+  await gasPost({
+    action: "deleteQuote",
+    quoteType,
+    id,
+    auth,
+  });
+}
+

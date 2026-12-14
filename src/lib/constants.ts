@@ -1,3 +1,10 @@
+export const BASE_PATH = process.env.NEXT_PUBLIC_BASE_PATH || "";
+
+export function withBasePath(path: string): string {
+  if (!path.startsWith("/")) return path;
+  return `${BASE_PATH}${path}`;
+}
+
 export const SITE_INFO = {
   name: "오토바이보험넷",
   fullName: "오토바이보험비교견적 (주)인포유금융서비스(폴라리스)",
