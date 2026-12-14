@@ -32,10 +32,9 @@ jobs:
 
       - name: Build static site (out/)
         env:
-          # 커스텀 도메인(www.bikeinsu.net) 연결 전에는 /bikeinsu 경로 사용
-          # www.bikeinsu.net 연결 후에는 아래 NEXT_PUBLIC_BASE_PATH를 "" 로 변경하세요.
-          NEXT_PUBLIC_BASE_PATH: ${{ vars.NEXT_PUBLIC_BASE_PATH != '' && vars.NEXT_PUBLIC_BASE_PATH || '/bikeinsu' }}
-          NEXT_PUBLIC_SITE_URL: ${{ vars.NEXT_PUBLIC_SITE_URL != '' && vars.NEXT_PUBLIC_SITE_URL || 'https://yongthecool.github.io/bikeinsu' }}
+          # 커스텀 도메인(https://bikeinsu.net) 루트 경로 배포
+          NEXT_PUBLIC_BASE_PATH: ""
+          NEXT_PUBLIC_SITE_URL: "https://bikeinsu.net"
           NEXT_PUBLIC_GOOGLE_SCRIPT_URL: ${{ vars.NEXT_PUBLIC_GOOGLE_SCRIPT_URL != '' && vars.NEXT_PUBLIC_GOOGLE_SCRIPT_URL || 'https://script.google.com/macros/s/AKfycbyEteuGAgJnfVEBokv286zK5W6cF1UfeSMvpqjSEMKvIiGdp8MeY5piK_S5poOzuDQ9/exec' }}
           NEXT_PUBLIC_NAVER_VERIFICATION: ${{ vars.NEXT_PUBLIC_NAVER_VERIFICATION }}
           NEXT_PUBLIC_GOOGLE_VERIFICATION: ${{ vars.NEXT_PUBLIC_GOOGLE_VERIFICATION }}
@@ -59,4 +58,3 @@ jobs:
       - name: Deploy to GitHub Pages
         id: deployment
         uses: actions/deploy-pages@v4
-

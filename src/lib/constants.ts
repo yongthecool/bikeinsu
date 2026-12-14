@@ -17,7 +17,7 @@ export const SITE_INFO = {
   legalNotice: "보험업법 제87조에 의한 금융감독원 허가업체입니다.",
   kakaoUrl: "https://open.kakao.com/o/sp4PTMZi",
   eCleanUrl: "https://www.e-cleanins.or.kr",
-  domain: "https://www.bikeinsu.net",
+  domain: "https://bikeinsu.net",
 };
 
 export const PARTNER_INSURERS = [
@@ -57,10 +57,11 @@ export const BIKE_FORM_OPTIONS = {
     "15Z",
     "16Z",
     "17Z",
-    "18Z 이상",
+    "18Z",
+    "19Z",
     "10Z 이하(할증)",
   ],
-  career: ["1년미만", "1년이상", "2년이상", "3년이상"],
+  career: ["1년미만", "2년미만", "3년미만", "3년이상"],
   violation: ["기본", "할인(무사고/무위반)", "할증(법규위반)"],
   ageLimit: [
     "전연령",
@@ -73,7 +74,7 @@ export const BIKE_FORM_OPTIONS = {
     "만48세이상",
   ],
   driverLimit: ["누구나", "기명피보험자 1인", "부부한정", "가족한정"],
-  propertyDamage: ["50만원", "100만원", "150만원", "200만원"],
+  propertyDamage: ["50만원", "200만원"],
 };
 
 export const CREDIT_CARD_BENEFITS = [

@@ -116,7 +116,7 @@ export default function BrandLogo({ variant = "light", size = "md" }: BrandLogoP
         >
           <span>오토바이보험</span>
           <span className="inline-block w-1 h-1 rounded-full bg-[#EB3300]" />
-          <span>실시간 비교견적</span>
+          <span>비교견적서비스</span>
         </div>
       </div>
     </div>

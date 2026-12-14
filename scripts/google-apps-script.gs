@@ -2,7 +2,7 @@
  * 오토바이보험넷(www.bikeinsu.net) 무료 통합 백엔드 - Google Apps Script + Google Sheets
  * 비용 0원으로 GitHub Pages 정적 사이트에서 아래 기능을 모두 지원합니다:
  *  1) 오토바이/자동차 비교견적 신청 저장 + 5990524@naver.com 이메일 자동 발송
- *  2) 개인정보 보호: 견적 DB 최대 10건만 유지, 이전 데이터 자동 삭제
+ *  2) 개인정보 보호: 견적 DB 최대 100건만 유지, 이전 데이터 자동 삭제
  *  3) 상담일 다음날 자정(KST) 이후 '견적요청' -> '상담완료' 자동 표시
  *  4) 게시판(공지사항 / 질문과답변 / 오토바이보험정보) 실시간 작성 · 관리자 답변 · 관리자 삭제
  *
@@ -16,7 +16,7 @@
 const MAIL_TO = "5990524@naver.com";
 const ADMIN_ID = "admin";
 const ADMIN_PASSWORD = "bikeinsu2026!"; // 필요 시 원하는 비밀번호로 변경하세요
-const MAX_QUOTES_RETAINED = 10;
+const MAX_QUOTES_RETAINED = 100;
 
 function getOrCreateSpreadsheet() {
   const props = PropertiesService.getScriptProperties();
@@ -112,7 +112,7 @@ function doGet(e) {
 
   if (action === "getQuotes") {
     const sheet = ss.getSheetByName("bike_quotes");
-    const rows = sheetToObjects(sheet).reverse().slice(0, MAX_QUOTES_RETAINED);
+    const rows = sheetToObjects(sheet).reverse().slice(0, 10);
     const publicList = rows.map(function (r) {
       return {
         id: Number(r.id),

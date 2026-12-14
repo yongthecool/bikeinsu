@@ -24,10 +24,10 @@ export default function BikeQuotePage() {
       <div className="bg-gradient-to-r from-[#001C54] to-[#00388C] rounded-2xl p-6 sm:p-8 text-white shadow-sm">
         <div className="inline-flex items-center gap-1.5 text-xs font-bold text-slate-200 mb-2">
           <ShieldCheck className="w-4 h-4 text-[#EB3300]" />
-          실시간 오토바이보험 비교견적
+          오토바이보험 비교견적서비스
         </div>
         <h1 className="text-2xl sm:text-3xl font-extrabold leading-tight">
-          실시간으로 오토바이보험 비교해 보고 합리적으로 가입하세요.
+          오토바이보험 비교견적해 보고 합리적으로 가입하세요.
         </h1>
         <p className="text-sm text-slate-300 mt-2">
           동일한 조건이라도 보험사별로 최대 12만원 이상 보험료 차이가 발생합니다. 현대·DB·KB·삼성·메리츠 5대 손해보험사를 한 번에 비교해 드립니다.
@@ -113,9 +113,9 @@ export default function BikeQuotePage() {
       <div className="bg-white rounded-2xl border border-slate-200 shadow-xs p-6 sm:p-8 space-y-5">
         <div className="border-b border-slate-200 pb-4 flex flex-wrap items-center justify-between gap-3">
           <div>
-            <h2 className="text-xl font-extrabold text-[#001C54]">실시간 비교견적 &amp; 상담 신청</h2>
+            <h2 className="text-xl font-extrabold text-[#001C54]">오토바이보험 비교견적 &amp; 상담 신청</h2>
             <p className="text-sm text-slate-500 mt-1">
-              아래 양식에 정보를 기입하여 상담신청해 주시면 실시간 비교견적을 확인하실 수 있습니다.
+              아래 양식에 정보를 기입하여 상담신청해 주시면 비교견적하여 빠르게 안내드리겠습니다.
             </p>
           </div>
           <a
@@ -127,7 +127,7 @@ export default function BikeQuotePage() {
           </a>
         </div>
 
-        <BikeQuoteForm showMemo buttonLabel="실시간견적 & 상담요청" />
+        <BikeQuoteForm showMemo buttonLabel="오토바이보험 비교견적 & 상담요청" />
       </div>
     </div>
   );

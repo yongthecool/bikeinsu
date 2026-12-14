@@ -15,7 +15,9 @@ import {
   verifyAdminLogin,
   answerBoardPost,
 } from "@/lib/gas-client";
-import { ShieldCheck, LogOut, Trash2, Plus, RefreshCw, MessageSquareReply } from "lucide-react";
+import { ShieldCheck, LogOut, Trash2, Plus, RefreshCw, MessageSquareReply, Calculator } from "lucide-react";
+import AdminRateCalculator from "@/components/AdminRateCalculator";
+import { RateLookupInput } from "@/lib/rates";
 
 export default function AdminPage() {
   const [auth, setAuth] = useState<AdminAuth | null>(null);
@@ -24,7 +26,9 @@ export default function AdminPage() {
   const [loginPw, setLoginPw] = useState("");
   const [loginError, setLoginError] = useState("");
 
-  const [activeTab, setActiveTab] = useState<"bike" | "car" | "posts">("bike");
+  const [activeTab, setActiveTab] = useState<"bike" | "car" | "posts" | "calc">("bike");
+  const [calcInput, setCalcInput] = useState<Partial<RateLookupInput> | null>(null);
+  const [calcCustomerLabel, setCalcCustomerLabel] = useState("");
   const [bikeQuotes, setBikeQuotes] = useState<Array<Record<string, string | number>>>([]);
   const [carQuotes, setCarQuotes] = useState<Array<Record<string, string | number>>>([]);
   const [boardFilter, setBoardFilter] = useState<"NOTICE" | "QNA" | "INFO">("QNA");
@@ -230,7 +234,7 @@ export default function AdminPage() {
         <div>
           <h1 className="text-xl sm:text-2xl font-extrabold">오토바이보험넷 관리자 대시보드</h1>
           <p className="text-xs text-slate-300 mt-1">
-            GitHub Pages + Google Sheets 무료 백엔드 연동 중 (견적 최대 10건 자동보관 · 자정 자동 상담완료)
+            GitHub Pages + Google Sheets 무료 백엔드 연동 중 (견적 최대 100건 자동보관 · 자정 자동 상담완료)
           </p>
         </div>
         <div className="flex items-center gap-2">
@@ -287,6 +291,18 @@ export default function AdminPage() {
         >
           게시판 관리 (공지·정보·Q&amp;A)
         </button>
+        <button
+          type="button"
+          onClick={() => setActiveTab("calc")}
+          className={`inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl text-sm font-extrabold cursor-pointer ${
+            activeTab === "calc"
+              ? "bg-[#00388C] text-white"
+              : "bg-white border border-[#00388C]/40 text-[#00388C] hover:bg-[#F0F4FA]"
+          }`}
+        >
+          <Calculator className="w-4 h-4" />
+          보험료 산출 (실명 비교)
+        </button>
       </div>
 
       {activeTab === "bike" && (
@@ -301,6 +317,7 @@ export default function AdminPage() {
                 <th className="py-3 px-3">가입조건</th>
                 <th className="py-3 px-3">상담내용</th>
                 <th className="py-3 px-3">상태</th>
+                <th className="py-3 px-3 text-center">실명견적</th>
                 <th className="py-3 px-3 text-center">삭제</th>
               </tr>
             </thead>
@@ -338,6 +355,28 @@ export default function AdminPage() {
                   <td className="py-3 px-3 text-center">
                     <button
                       type="button"
+                      onClick={() => {
+                        setCalcInput({
+                          birthDate: String(q.birthDate || "810123"),
+                          displacement: String(q.displacement || ""),
+                          usageType: String(q.usageType || ""),
+                          discountGrade: String(q.discountGrade || ""),
+                          career: String(q.career || ""),
+                          ageLimit: String(q.ageLimit || ""),
+                          driverLimit: String(q.driverLimit || ""),
+                          propertyDamage: String(q.propertyDamage || ""),
+                        });
+                        setCalcCustomerLabel(`${String(q.customerName || "")} (${String(q.phone || "")})`);
+                        setActiveTab("calc");
+                      }}
+                      className="px-2.5 py-1 rounded-lg bg-[#E6EEFB] hover:bg-[#00388C] text-[#00388C] hover:text-white text-xs font-bold transition-colors cursor-pointer"
+                    >
+                      견적조회
+                    </button>
+                  </td>
+                  <td className="py-3 px-3 text-center">
+                    <button
+                      type="button"
                       onClick={() => handleDeleteQuote("bike", q.id)}
                       className="text-rose-500 hover:text-rose-700 p-1 cursor-pointer"
                     >
@@ -348,7 +387,7 @@ export default function AdminPage() {
               ))}
               {bikeQuotes.length === 0 && (
                 <tr>
-                  <td colSpan={8} className="py-10 text-center text-slate-400">
+                  <td colSpan={9} className="py-10 text-center text-slate-400">
                     접수된 오토바이 견적 신청이 없습니다.
                   </td>
                 </tr>
@@ -586,6 +625,12 @@ export default function AdminPage() {
             </div>
           </div>
         </div>
+      )}
+      {activeTab === "calc" && (
+        <AdminRateCalculator
+          initialInput={calcInput}
+          customerLabel={calcCustomerLabel}
+        />
       )}
     </div>
   );

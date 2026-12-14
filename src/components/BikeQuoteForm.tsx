@@ -3,6 +3,8 @@
 import { useState } from "react";
 import { BIKE_FORM_OPTIONS } from "@/lib/constants";
 import { submitBikeQuote } from "@/lib/gas-client";
+import { BikeRateResult, lookupBikeRates } from "@/lib/rates";
+import QuoteResultModal from "@/components/QuoteResultModal";
 import { CheckCircle2, HelpCircle, Send, X } from "lucide-react";
 
 export interface PublicQuoteItem {
@@ -58,6 +60,8 @@ export default function BikeQuoteForm({
   const [errorMsg, setErrorMsg] = useState("");
   const [submittedSummary, setSubmittedSummary] = useState("");
   const [showPrivacyModal, setShowPrivacyModal] = useState(false);
+  const [rateResult, setRateResult] = useState<BikeRateResult | null>(null);
+  const [resultCustomerName, setResultCustomerName] = useState("");
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -83,20 +87,37 @@ export default function BikeQuoteForm({
 
     setSubmitting(true);
     try {
-      const created = await submitBikeQuote({
-        customerName,
-        phone: fullPhone,
-        birthDate,
-        displacement,
-        usageType,
-        discountGrade,
-        career,
-        violation,
-        ageLimit,
-        driverLimit,
-        propertyDamage,
-        memo,
-      });
+      const [rates, created] = await Promise.all([
+        lookupBikeRates({
+          birthDate,
+          displacement,
+          usageType,
+          discountGrade,
+          career,
+          ageLimit,
+          driverLimit,
+          propertyDamage,
+        }),
+        submitBikeQuote({
+          customerName,
+          phone: fullPhone,
+          birthDate,
+          displacement,
+          usageType,
+          discountGrade,
+          career,
+          violation,
+          ageLimit,
+          driverLimit,
+          propertyDamage,
+          memo,
+        }),
+      ]);
+
+      setResultCustomerName(customerName.trim());
+      if (rates) {
+        setRateResult(rates);
+      }
 
       setSubmittedSummary(created.summary || `${customerName}님 견적 요청이 접수되었습니다.`);
       if (onSuccess) {
@@ -407,6 +428,15 @@ export default function BikeQuoteForm({
           {submitting ? "견적 접수 중..." : buttonLabel}
         </button>
       </form>
+
+      {/* 실시간 비교견적 결과 모달 (A~D사 최저가 비교표) */}
+      {rateResult && (
+        <QuoteResultModal
+          result={rateResult}
+          customerName={resultCustomerName}
+          onClose={() => setRateResult(null)}
+        />
+      )}
 
       {/* 개인정보 수집·이용 동의 모달 */}
       {showPrivacyModal && (

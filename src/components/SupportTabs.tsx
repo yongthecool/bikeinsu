@@ -22,11 +22,10 @@ export default function SupportTabs() {
           <Link
             key={tab.href}
             href={tab.href}
-            className={`px-4 py-2 rounded-xl text-sm font-bold transition-all ${
-              active
+            className={`px-4 py-2 rounded-xl text-sm font-bold transition-all ${active
                 ? "bg-[#001C54] text-white shadow-xs"
                 : "bg-white text-slate-700 border border-slate-200 hover:border-[#00388C] hover:text-[#00388C]"
-            }`}
+              }`}
           >
             {tab.label}
           </Link>
