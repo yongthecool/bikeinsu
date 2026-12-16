@@ -3,18 +3,39 @@
 import { useState, useEffect, useCallback } from "react";
 import { BIKE_FORM_OPTIONS } from "@/lib/constants";
 import {
+  AccidentHistoryType,
   BikeRateResult,
   CoverageTable,
   RateLookupInput,
   calculateAgeFromBirthDate,
   lookupBikeRates,
 } from "@/lib/rates";
-import { Calculator, ShieldPlus, ArrowLeft } from "lucide-react";
+import { Calculator, ShieldPlus, ArrowLeft, HelpCircle } from "lucide-react";
 
 interface AdminRateCalculatorProps {
   initialInput?: Partial<RateLookupInput> | null;
   customerLabel?: string;
 }
+
+const CURRENT_YEAR = new Date().getFullYear();
+const MODEL_YEARS = Array.from({ length: 11 }, (_, i) => CURRENT_YEAR - i); // 올해 ~ -10년
+const ACCIDENT_OPTIONS: AccidentHistoryType[] = [
+  "기본",
+  "3년이상 무사고",
+  "3년사고유 & 1년사고무",
+  "3년사고유 & 1년사고유",
+];
+
+const ADMIN_DISPLACEMENT_OPTIONS = [
+  "소형A / 50cc 미만",
+  "소형B / 50cc~100cc이하",
+  "중형 / 101cc~250cc 이하",
+  "대형 / 250cc 초과",
+  "소형A / 4KW 이하 (전기)",
+  "소형B / 4KW초과~11KW이하 (전기)",
+  "중형 / 11KW초과~15KW이하 (전기)",
+  "대형 / 15KW 초과 (전기)",
+];
 
 function AdminCoverageTable({
   table,
@@ -78,7 +99,7 @@ export default function AdminRateCalculator({
 }: AdminRateCalculatorProps) {
   const [birthDate, setBirthDate] = useState(initialInput?.birthDate || "810123");
   const [displacement, setDisplacement] = useState(
-    initialInput?.displacement || BIKE_FORM_OPTIONS.displacement[0]
+    initialInput?.displacement || ADMIN_DISPLACEMENT_OPTIONS[0]
   );
   const [usageType, setUsageType] = useState(
     initialInput?.usageType || BIKE_FORM_OPTIONS.usageType[0]
@@ -89,7 +110,7 @@ export default function AdminRateCalculator({
   const [career, setCareer] = useState(
     initialInput?.career || BIKE_FORM_OPTIONS.career[0]
   );
-  const [violation, setViolation] = useState(BIKE_FORM_OPTIONS.violation[0]);
+  const [violationDiscount, setViolationDiscount] = useState(false);
   const [ageLimit, setAgeLimit] = useState(
     initialInput?.ageLimit || BIKE_FORM_OPTIONS.ageLimit[0]
   );
@@ -100,6 +121,16 @@ export default function AdminRateCalculator({
     initialInput?.propertyDamage || BIKE_FORM_OPTIONS.propertyDamage[0]
   );
 
+  // 관리자 전용 추가 옵션 3종
+  const [modelYear, setModelYear] = useState<number>(initialInput?.modelYear || CURRENT_YEAR);
+  const [accidentHistory, setAccidentHistory] = useState<AccidentHistoryType>(
+    initialInput?.accidentHistory || "기본"
+  );
+  const [dbUnder120cc, setDbUnder120cc] = useState<boolean>(
+    Boolean(initialInput?.dbUnder120cc)
+  );
+
+  const [validationError, setValidationError] = useState("");
   const [loading, setLoading] = useState(false);
   const [result, setResult] = useState<BikeRateResult | null>(null);
   const [showJaso, setShowJaso] = useState(false);
@@ -118,13 +149,17 @@ export default function AdminRateCalculator({
     if (initialInput) {
       const next: RateLookupInput = {
         birthDate: initialInput.birthDate || "810123",
-        displacement: initialInput.displacement || BIKE_FORM_OPTIONS.displacement[0],
+        displacement: initialInput.displacement || ADMIN_DISPLACEMENT_OPTIONS[0],
         usageType: initialInput.usageType || BIKE_FORM_OPTIONS.usageType[0],
         discountGrade: initialInput.discountGrade || BIKE_FORM_OPTIONS.discountGrade[0],
         career: initialInput.career || BIKE_FORM_OPTIONS.career[0],
         ageLimit: initialInput.ageLimit || BIKE_FORM_OPTIONS.ageLimit[0],
         driverLimit: initialInput.driverLimit || BIKE_FORM_OPTIONS.driverLimit[0],
         propertyDamage: initialInput.propertyDamage || BIKE_FORM_OPTIONS.propertyDamage[0],
+        violationDiscount: Boolean(initialInput.violationDiscount),
+        modelYear: initialInput.modelYear || CURRENT_YEAR,
+        accidentHistory: initialInput.accidentHistory || "기본",
+        dbUnder120cc: Boolean(initialInput.dbUnder120cc),
       };
       setBirthDate(next.birthDate);
       setDisplacement(next.displacement);
@@ -134,12 +169,44 @@ export default function AdminRateCalculator({
       setAgeLimit(next.ageLimit);
       setDriverLimit(next.driverLimit);
       setPropertyDamage(next.propertyDamage);
+      setViolationDiscount(Boolean(next.violationDiscount));
+      setModelYear(next.modelYear || CURRENT_YEAR);
+      setAccidentHistory(next.accidentHistory || "기본");
+      setDbUnder120cc(Boolean(next.dbUnder120cc));
       runLookup(next);
     }
   }, [initialInput, runLookup]);
 
+  const validateCareerGrade = (): string => {
+    const gradeMatch = discountGrade.toLowerCase().match(/1([1-9])z/);
+    const gradeNum = gradeMatch ? Number(`1${gradeMatch[1]}`) : 11;
+    if (career === "1년미만" && gradeNum >= 12) {
+      return "경력 1년미만은 11Z 할인할증만 선택하실 수 있습니다.";
+    }
+    if (career === "2년미만" && gradeNum >= 13) {
+      return "경력 2년미만은 12Z 할인할증 이하만 선택하실 수 있습니다.";
+    }
+    if (career === "3년미만" && gradeNum >= 14) {
+      return "경력 3년미만은 13Z 할인할증 이하만 선택하실 수 있습니다.";
+    }
+    return "";
+  };
+
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
+    setValidationError("");
+
+    if (birthDate.replace(/\D/g, "").length < 6) {
+      setValidationError("올바른 형식의 생년월일 6자리(예: 810123)를 입력해 주세요.");
+      return;
+    }
+
+    const cgErr = validateCareerGrade();
+    if (cgErr) {
+      setValidationError(cgErr);
+      return;
+    }
+
     runLookup({
       birthDate,
       displacement,
@@ -149,21 +216,26 @@ export default function AdminRateCalculator({
       ageLimit,
       driverLimit,
       propertyDamage,
+      violationDiscount,
+      modelYear,
+      accidentHistory,
+      dbUnder120cc,
     });
   };
 
-  const agePreview = birthDate.replace(/\D/g, "").length >= 6
-    ? calculateAgeFromBirthDate(birthDate)
-    : null;
+  const agePreview =
+    birthDate.replace(/\D/g, "").length >= 6
+      ? calculateAgeFromBirthDate(birthDate)
+      : null;
 
   const now = new Date();
   const baseDateLabel = `${now.getFullYear()}년 ${now.getMonth() + 1}월 ${now.getDate()}일 ~ 1년`;
+  const violationPeriodLabel = `법규위반 ${String(now.getFullYear() - 2).slice(2)}년5월1일~${String(now.getFullYear()).slice(2)}년4월30일`;
   const selectClass =
     "w-full rounded-lg border border-slate-300 bg-white px-2.5 py-2 text-sm text-slate-900 outline-none focus:border-[#00388C]";
 
   return (
     <div className="space-y-6">
-      {/* 조건 입력 폼 (첨부파일 관리자 산출기 레이아웃) */}
       <form
         onSubmit={handleSubmit}
         className="bg-white rounded-2xl border border-slate-200 shadow-xs p-5 space-y-4"
@@ -182,150 +254,227 @@ export default function AdminRateCalculator({
           )}
         </div>
 
+        {validationError && (
+          <div className="rounded-lg bg-rose-50 border border-rose-200 px-3.5 py-2.5 text-xs font-bold text-rose-700">
+            {validationError}
+          </div>
+        )}
+
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 items-stretch">
-          <div className="lg:col-span-10 grid grid-cols-1 sm:grid-cols-2 gap-3">
-            {/* 생년월일 */}
-            <div className="grid grid-cols-12 items-center gap-2">
-              <label className="col-span-5 text-xs font-bold text-[#001C54] bg-[#F0F4FA] rounded-lg px-3 py-2.5">
-                생년월일 {agePreview ? `(만 ${agePreview}세)` : ""}
-              </label>
-              <input
-                type="text"
-                maxLength={8}
-                value={birthDate}
-                onChange={(e) => setBirthDate(e.target.value.replace(/\D/g, ""))}
-                placeholder="810123"
-                className={`col-span-7 ${selectClass} font-bold`}
-                required
-              />
+          <div className="lg:col-span-10 space-y-3">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              {/* 생년월일 */}
+              <div className="grid grid-cols-12 items-center gap-2">
+                <label className="col-span-5 text-xs font-bold text-[#001C54] bg-[#F0F4FA] rounded-lg px-3 py-2.5">
+                  생년월일 {agePreview ? `(만 ${agePreview}세)` : ""}
+                </label>
+                <input
+                  type="text"
+                  maxLength={8}
+                  value={birthDate}
+                  onChange={(e) => setBirthDate(e.target.value.replace(/\D/g, ""))}
+                  placeholder="810123"
+                  className={`col-span-7 ${selectClass} font-bold`}
+                  required
+                />
+              </div>
+
+              {/* 배기량 (전기오토바이 포함) */}
+              <div className="grid grid-cols-12 items-center gap-2">
+                <label className="col-span-5 text-xs font-bold text-[#001C54] bg-[#F0F4FA] rounded-lg px-3 py-2.5">
+                  배기량
+                </label>
+                <select
+                  value={displacement}
+                  onChange={(e) => setDisplacement(e.target.value)}
+                  className={`col-span-7 ${selectClass}`}
+                >
+                  {ADMIN_DISPLACEMENT_OPTIONS.map((opt) => (
+                    <option key={opt} value={opt}>{opt}</option>
+                  ))}
+                </select>
+              </div>
+
+              {/* 용도구분 */}
+              <div className="grid grid-cols-12 items-center gap-2">
+                <label className="col-span-5 text-xs font-bold text-[#001C54] bg-[#F0F4FA] rounded-lg px-3 py-2.5">
+                  용도구분
+                </label>
+                <select
+                  value={usageType}
+                  onChange={(e) => setUsageType(e.target.value)}
+                  className={`col-span-7 ${selectClass}`}
+                >
+                  {BIKE_FORM_OPTIONS.usageType.map((opt) => (
+                    <option key={opt} value={opt}>{opt}</option>
+                  ))}
+                </select>
+              </div>
+
+              {/* 할인할증 */}
+              <div className="grid grid-cols-12 items-center gap-2">
+                <label className="col-span-5 text-xs font-bold text-[#001C54] bg-[#F0F4FA] rounded-lg px-3 py-2.5">
+                  할인할증
+                </label>
+                <select
+                  value={discountGrade}
+                  onChange={(e) => setDiscountGrade(e.target.value)}
+                  className={`col-span-7 ${selectClass}`}
+                >
+                  {BIKE_FORM_OPTIONS.discountGrade.map((opt) => (
+                    <option key={opt} value={opt}>{opt}</option>
+                  ))}
+                </select>
+              </div>
+
+              {/* 가입경력 */}
+              <div className="grid grid-cols-12 items-center gap-2">
+                <label className="col-span-5 text-xs font-bold text-[#001C54] bg-[#F0F4FA] rounded-lg px-3 py-2.5">
+                  가입경력
+                </label>
+                <select
+                  value={career}
+                  onChange={(e) => setCareer(e.target.value)}
+                  className={`col-span-7 ${selectClass}`}
+                >
+                  {BIKE_FORM_OPTIONS.career.map((opt) => (
+                    <option key={opt} value={opt}>{opt}</option>
+                  ))}
+                </select>
+              </div>
+
+              {/* 법규위반 */}
+              <div className="grid grid-cols-12 items-center gap-2">
+                <label className="col-span-5 text-xs font-bold text-[#001C54] bg-[#F0F4FA] rounded-lg px-3 py-2.5">
+                  법규위반
+                </label>
+                <select
+                  value={violationDiscount ? "할인적용" : "기본"}
+                  onChange={(e) => setViolationDiscount(e.target.value === "할인적용")}
+                  className={`col-span-7 ${selectClass} ${!violationDiscount ? "font-bold text-[#EB3300]" : ""}`}
+                >
+                  <option value="기본">{violationPeriodLabel}</option>
+                  <option value="할인적용">할인적용 (-0.6%)</option>
+                </select>
+              </div>
+
+              {/* 연령한정 */}
+              <div className="grid grid-cols-12 items-center gap-2">
+                <label className="col-span-5 text-xs font-bold text-[#001C54] bg-[#F0F4FA] rounded-lg px-3 py-2.5">
+                  연령한정
+                </label>
+                <select
+                  value={ageLimit}
+                  onChange={(e) => setAgeLimit(e.target.value)}
+                  className={`col-span-7 ${selectClass}`}
+                >
+                  {BIKE_FORM_OPTIONS.ageLimit.map((opt) => (
+                    <option key={opt} value={opt}>{opt}</option>
+                  ))}
+                </select>
+              </div>
+
+              {/* 운전자한정 */}
+              <div className="grid grid-cols-12 items-center gap-2">
+                <label className="col-span-5 text-xs font-bold text-[#001C54] bg-[#F0F4FA] rounded-lg px-3 py-2.5">
+                  운전자한정
+                </label>
+                <select
+                  value={driverLimit}
+                  onChange={(e) => setDriverLimit(e.target.value)}
+                  className={`col-span-7 ${selectClass}`}
+                >
+                  {BIKE_FORM_OPTIONS.driverLimit.map((opt) => (
+                    <option key={opt} value={opt}>{opt}</option>
+                  ))}
+                </select>
+              </div>
+
+              {/* 물적사고할증 */}
+              <div className="grid grid-cols-12 items-center gap-2">
+                <label className="col-span-5 text-xs font-bold text-[#001C54] bg-[#F0F4FA] rounded-lg px-3 py-2.5">
+                  물적사고할증
+                </label>
+                <select
+                  value={propertyDamage}
+                  onChange={(e) => setPropertyDamage(e.target.value)}
+                  className={`col-span-7 ${selectClass}`}
+                >
+                  {BIKE_FORM_OPTIONS.propertyDamage.map((opt) => (
+                    <option key={opt} value={opt}>{opt}</option>
+                  ))}
+                </select>
+              </div>
+
+              {/* 1. 년식(메리츠, KB) */}
+              <div className="grid grid-cols-12 items-center gap-2">
+                <label
+                  className="col-span-5 text-xs font-bold text-[#001C54] bg-[#F0F4FA] rounded-lg px-3 py-2.5 flex items-center justify-between"
+                  title="KB: 올해100% / -1년98% / -2년95% / -3년94% / -4~6년92% / -7년이하91% | 메리츠: 0~4년100% / 5~7년86.8% / 8년이하82.8%"
+                >
+                  <span>년식(메리츠,KB)</span>
+                  <HelpCircle className="w-3.5 h-3.5 text-slate-400" />
+                </label>
+                <select
+                  value={modelYear}
+                  onChange={(e) => setModelYear(Number(e.target.value))}
+                  className={`col-span-7 ${selectClass} font-semibold`}
+                >
+                  {MODEL_YEARS.map((y) => (
+                    <option key={y} value={y}>{y}년</option>
+                  ))}
+                </select>
+              </div>
             </div>
 
-            {/* 배기량 */}
-            <div className="grid grid-cols-12 items-center gap-2">
-              <label className="col-span-5 text-xs font-bold text-[#001C54] bg-[#F0F4FA] rounded-lg px-3 py-2.5">
-                배기량
-              </label>
-              <select
-                value={displacement}
-                onChange={(e) => setDisplacement(e.target.value)}
-                className={`col-span-7 ${selectClass}`}
+            {/* 2. KB, DB, 메리츠 사고이력 + 3. 동부화재 101cc~120cc 이하 */}
+            <div className="rounded-xl bg-[#F8FAFC] border border-slate-200 p-3.5 grid grid-cols-1 md:grid-cols-12 gap-3 items-center">
+              <div
+                className="md:col-span-2 text-xs font-extrabold text-[#001C54] bg-[#F0F4FA] rounded-lg px-3 py-2 text-center flex items-center justify-center gap-1"
+                title="3년무사고: KB 95.8% / 동부 91.1% / 메리츠 92% | 3년사고유&1년무: KB 111% / 동부 121% / 메리츠 124% | 3년사고유&1년유: KB 140% / 동부 158% / 메리츠 152%"
               >
-                {BIKE_FORM_OPTIONS.displacement.map((opt) => (
-                  <option key={opt} value={opt}>{opt}</option>
-                ))}
-              </select>
-            </div>
+                <span>KB,DB,메리츠</span>
+                <HelpCircle className="w-3.5 h-3.5 text-slate-400" />
+              </div>
 
-            {/* 용도구분 */}
-            <div className="grid grid-cols-12 items-center gap-2">
-              <label className="col-span-5 text-xs font-bold text-[#001C54] bg-[#F0F4FA] rounded-lg px-3 py-2.5">
-                용도구분
-              </label>
-              <select
-                value={usageType}
-                onChange={(e) => setUsageType(e.target.value)}
-                className={`col-span-7 ${selectClass}`}
-              >
-                {BIKE_FORM_OPTIONS.usageType.map((opt) => (
-                  <option key={opt} value={opt}>{opt}</option>
+              <div className="md:col-span-7 flex flex-wrap gap-x-4 gap-y-2">
+                {ACCIDENT_OPTIONS.map((opt) => (
+                  <label
+                    key={opt}
+                    className="inline-flex items-center gap-1.5 text-xs sm:text-sm font-semibold text-slate-800 cursor-pointer"
+                  >
+                    <input
+                      type="radio"
+                      name="accidentHistory"
+                      value={opt}
+                      checked={accidentHistory === opt}
+                      onChange={() => setAccidentHistory(opt)}
+                      className="w-4 h-4 accent-[#00388C]"
+                    />
+                    {opt}
+                  </label>
                 ))}
-              </select>
-            </div>
+              </div>
 
-            {/* 할인할증 */}
-            <div className="grid grid-cols-12 items-center gap-2">
-              <label className="col-span-5 text-xs font-bold text-[#001C54] bg-[#F0F4FA] rounded-lg px-3 py-2.5">
-                할인할증
-              </label>
-              <select
-                value={discountGrade}
-                onChange={(e) => setDiscountGrade(e.target.value)}
-                className={`col-span-7 ${selectClass}`}
+              <div
+                className="md:col-span-3 md:border-l md:border-slate-200 md:pl-3"
+                title="동부화재 101cc~120cc 이하의 보험료는 120cc초과 보험료의 88.4%가 반영됩니다."
               >
-                {BIKE_FORM_OPTIONS.discountGrade.map((opt) => (
-                  <option key={opt} value={opt}>{opt}</option>
-                ))}
-              </select>
-            </div>
-
-            {/* 가입경력 */}
-            <div className="grid grid-cols-12 items-center gap-2">
-              <label className="col-span-5 text-xs font-bold text-[#001C54] bg-[#F0F4FA] rounded-lg px-3 py-2.5">
-                가입경력
-              </label>
-              <select
-                value={career}
-                onChange={(e) => setCareer(e.target.value)}
-                className={`col-span-7 ${selectClass}`}
-              >
-                {BIKE_FORM_OPTIONS.career.map((opt) => (
-                  <option key={opt} value={opt}>{opt}</option>
-                ))}
-              </select>
-            </div>
-
-            {/* 법규위반 */}
-            <div className="grid grid-cols-12 items-center gap-2">
-              <label className="col-span-5 text-xs font-bold text-[#001C54] bg-[#F0F4FA] rounded-lg px-3 py-2.5">
-                법규위반
-              </label>
-              <select
-                value={violation}
-                onChange={(e) => setViolation(e.target.value)}
-                className={`col-span-7 ${selectClass}`}
-              >
-                {BIKE_FORM_OPTIONS.violation.map((opt) => (
-                  <option key={opt} value={opt}>{opt}</option>
-                ))}
-              </select>
-            </div>
-
-            {/* 연령한정 */}
-            <div className="grid grid-cols-12 items-center gap-2">
-              <label className="col-span-5 text-xs font-bold text-[#001C54] bg-[#F0F4FA] rounded-lg px-3 py-2.5">
-                연령한정
-              </label>
-              <select
-                value={ageLimit}
-                onChange={(e) => setAgeLimit(e.target.value)}
-                className={`col-span-7 ${selectClass}`}
-              >
-                {BIKE_FORM_OPTIONS.ageLimit.map((opt) => (
-                  <option key={opt} value={opt}>{opt}</option>
-                ))}
-              </select>
-            </div>
-
-            {/* 운전자한정 */}
-            <div className="grid grid-cols-12 items-center gap-2">
-              <label className="col-span-5 text-xs font-bold text-[#001C54] bg-[#F0F4FA] rounded-lg px-3 py-2.5">
-                운전자한정
-              </label>
-              <select
-                value={driverLimit}
-                onChange={(e) => setDriverLimit(e.target.value)}
-                className={`col-span-7 ${selectClass}`}
-              >
-                {BIKE_FORM_OPTIONS.driverLimit.map((opt) => (
-                  <option key={opt} value={opt}>{opt}</option>
-                ))}
-              </select>
-            </div>
-
-            {/* 물적사고할증 */}
-            <div className="grid grid-cols-12 items-center gap-2">
-              <label className="col-span-5 text-xs font-bold text-[#001C54] bg-[#F0F4FA] rounded-lg px-3 py-2.5">
-                물적사고할증
-              </label>
-              <select
-                value={propertyDamage}
-                onChange={(e) => setPropertyDamage(e.target.value)}
-                className={`col-span-7 ${selectClass}`}
-              >
-                {BIKE_FORM_OPTIONS.propertyDamage.map((opt) => (
-                  <option key={opt} value={opt}>{opt}</option>
-                ))}
-              </select>
+                <label className="inline-flex items-center gap-2 text-xs sm:text-sm font-bold text-[#001C54] cursor-pointer">
+                  <input
+                    type="checkbox"
+                    checked={dbUnder120cc}
+                    onChange={(e) => setDbUnder120cc(e.target.checked)}
+                    className="w-4 h-4 rounded accent-[#00388C]"
+                  />
+                  <span>
+                    동부화재
+                    <span className="block text-[11px] font-semibold text-slate-600">
+                      101cc~120cc 이하 (88.4%)
+                    </span>
+                  </span>
+                </label>
+              </div>
             </div>
           </div>
 
@@ -393,4 +542,3 @@ export default function AdminRateCalculator({
     </div>
   );
 }
-

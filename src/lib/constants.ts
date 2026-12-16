@@ -46,8 +46,8 @@ export const BIKE_FORM_OPTIONS = {
   ],
   usageType: [
     "가정용",
-    "비유상운송용(업무용)",
-    "유상운송용(배달/퀵)",
+    "배달용",
+    "퀵서비스용/렌트용",
   ],
   discountGrade: [
     "11Z(신규)",
