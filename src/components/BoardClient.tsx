@@ -22,6 +22,7 @@ import {
   Calendar,
   User,
 } from "lucide-react";
+import PostContent from "@/components/PostContent";
 
 interface BoardClientProps {
   boardType: "NOTICE" | "QNA" | "INFO";
@@ -40,8 +41,11 @@ export default function BoardClient({
 }: BoardClientProps) {
   const [posts, setPosts] = useState<PostRecord[]>(initialPosts);
   const [search, setSearch] = useState("");
+  const [page, setPage] = useState(1);
   const [selectedLivePost, setSelectedLivePost] = useState<PostRecord | null>(null);
   const [isAdmin, setIsAdmin] = useState(false);
+
+  const PAGE_SIZE = 15;
 
   // Q&A 작성 모달 상태
   const [writeOpen, setWriteOpen] = useState(false);
@@ -82,6 +86,13 @@ export default function BoardClient({
         p.authorName.toLowerCase().includes(q)
     );
   }, [posts, search]);
+
+  const totalPages = Math.max(1, Math.ceil(filteredPosts.length / PAGE_SIZE));
+  const safePage = Math.min(page, totalPages);
+  const paginatedPosts = useMemo(() => {
+    const start = (safePage - 1) * PAGE_SIZE;
+    return filteredPosts.slice(start, start + PAGE_SIZE);
+  }, [filteredPosts, safePage]);
 
   const handleOpenWrite = () => {
     refreshChallenge();
@@ -175,7 +186,10 @@ export default function BoardClient({
               <input
                 type="text"
                 value={search}
-                onChange={(e) => setSearch(e.target.value)}
+                onChange={(e) => {
+                  setSearch(e.target.value);
+                  setPage(1);
+                }}
                 placeholder="제목·내용 검색"
                 className="w-48 sm:w-56 rounded-xl border border-slate-300 pl-3 pr-9 py-2 text-sm outline-none focus:border-[#00388C]"
               />
@@ -217,12 +231,13 @@ export default function BoardClient({
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-100">
-              {filteredPosts.map((post, idx) => {
-                const isStatic = Boolean(getStaticPostById(post.id));
+              {paginatedPosts.map((post, idx) => {
+                const isStatic = Boolean(getStaticPostById(post.id, boardType));
+                const rowNumber = filteredPosts.length - ((safePage - 1) * PAGE_SIZE + idx);
                 return (
                   <tr key={post.id} className="hover:bg-[#F0F4FA]/60 transition-colors">
                     <td className="py-3.5 px-4 text-center text-xs text-slate-500 font-medium">
-                      {filteredPosts.length - idx}
+                      {rowNumber}
                     </td>
                     {isQna && (
                       <td className="py-3.5 px-3 text-center">
@@ -278,6 +293,56 @@ export default function BoardClient({
             </tbody>
           </table>
         </div>
+
+        {/* 페이지네이션 */}
+        {totalPages > 1 && (
+          <div className="px-5 py-4 border-t border-slate-100 flex flex-wrap items-center justify-center gap-1.5">
+            <button
+              type="button"
+              onClick={() => setPage(Math.max(1, safePage - 1))}
+              disabled={safePage <= 1}
+              className="px-3 py-1.5 rounded-lg border border-slate-200 text-xs font-bold text-slate-700 hover:bg-slate-50 disabled:opacity-40 cursor-pointer"
+            >
+              이전
+            </button>
+            {Array.from({ length: totalPages }, (_, i) => i + 1)
+              .filter(
+                (p) =>
+                  p === 1 ||
+                  p === totalPages ||
+                  Math.abs(p - safePage) <= 2
+              )
+              .map((p, idx, arr) => {
+                const prev = arr[idx - 1];
+                return (
+                  <span key={p} className="inline-flex items-center gap-1.5">
+                    {prev && p - prev > 1 && (
+                      <span className="px-1 text-xs text-slate-400">...</span>
+                    )}
+                    <button
+                      type="button"
+                      onClick={() => setPage(p)}
+                      className={`min-w-[32px] h-8 px-2 rounded-lg text-xs font-bold cursor-pointer transition-colors ${
+                        p === safePage
+                          ? "bg-[#001C54] text-white"
+                          : "border border-slate-200 text-slate-700 hover:bg-[#F0F4FA]"
+                      }`}
+                    >
+                      {p}
+                    </button>
+                  </span>
+                );
+              })}
+            <button
+              type="button"
+              onClick={() => setPage(Math.min(totalPages, safePage + 1))}
+              disabled={safePage >= totalPages}
+              className="px-3 py-1.5 rounded-lg border border-slate-200 text-xs font-bold text-slate-700 hover:bg-slate-50 disabled:opacity-40 cursor-pointer"
+            >
+              다음
+            </button>
+          </div>
+        )}
       </div>
 
       {/* Q&A 질문 작성 모달 */}
@@ -430,8 +495,8 @@ export default function BoardClient({
                 </span>
               </div>
 
-              <div className="text-sm text-slate-800 leading-relaxed whitespace-pre-wrap min-h-[100px]">
-                {selectedLivePost.content}
+              <div className="min-h-[100px]">
+                <PostContent content={selectedLivePost.content} />
               </div>
 
               {selectedLivePost.answer && (

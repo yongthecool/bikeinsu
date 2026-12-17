@@ -15,8 +15,9 @@ import {
   verifyAdminLogin,
   answerBoardPost,
 } from "@/lib/gas-client";
-import { ShieldCheck, LogOut, Trash2, Plus, RefreshCw, MessageSquareReply, Calculator } from "lucide-react";
+import { ShieldCheck, LogOut, Trash2, Plus, RefreshCw, MessageSquareReply, Calculator, Code2, Eye } from "lucide-react";
 import AdminRateCalculator from "@/components/AdminRateCalculator";
+import PostContent from "@/components/PostContent";
 import { RateLookupInput } from "@/lib/rates";
 
 export default function AdminPage() {
@@ -38,6 +39,7 @@ export default function AdminPage() {
   const [newBoardType, setNewBoardType] = useState<"NOTICE" | "INFO">("NOTICE");
   const [newTitle, setNewTitle] = useState("");
   const [newContent, setNewContent] = useState("");
+  const [previewHtml, setPreviewHtml] = useState(false);
   const [postMsg, setPostMsg] = useState("");
 
   const [answeringId, setAnsweringId] = useState<number | null>(null);
@@ -132,6 +134,7 @@ export default function AdminPage() {
       );
       setNewTitle("");
       setNewContent("");
+      setPreviewHtml(false);
       setPostMsg("게시글이 정상 등록되었습니다.");
       setBoardFilter(newBoardType);
       fetchDashboardData(auth);
@@ -502,15 +505,60 @@ export default function AdminPage() {
                 />
               </div>
               <div>
-                <label className="block text-xs font-bold text-slate-700 mb-1">본문 내용</label>
-                <textarea
-                  rows={7}
-                  value={newContent}
-                  onChange={(e) => setNewContent(e.target.value)}
-                  placeholder="내용을 입력하세요"
-                  className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm outline-none focus:border-[#00388C]"
-                  required
-                />
+                <div className="flex items-center justify-between mb-1">
+                  <label className="text-xs font-bold text-slate-700">
+                    본문 내용 <span className="font-normal text-slate-400">(일반 텍스트 · HTML 태그 지원)</span>
+                  </label>
+                  <div className="inline-flex rounded-lg border border-slate-200 overflow-hidden text-[11px] font-bold">
+                    <button
+                      type="button"
+                      onClick={() => setPreviewHtml(false)}
+                      className={`inline-flex items-center gap-1 px-2.5 py-1 cursor-pointer ${
+                        !previewHtml
+                          ? "bg-[#001C54] text-white"
+                          : "bg-white text-slate-600 hover:bg-slate-50"
+                      }`}
+                    >
+                      <Code2 className="w-3 h-3" />
+                      작성
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setPreviewHtml(true)}
+                      className={`inline-flex items-center gap-1 px-2.5 py-1 cursor-pointer ${
+                        previewHtml
+                          ? "bg-[#001C54] text-white"
+                          : "bg-white text-slate-600 hover:bg-slate-50"
+                      }`}
+                    >
+                      <Eye className="w-3 h-3" />
+                      미리보기
+                    </button>
+                  </div>
+                </div>
+                {previewHtml ? (
+                  <div className="min-h-[210px] max-h-[420px] overflow-auto rounded-lg border border-slate-300 bg-slate-50/50 p-3 text-sm">
+                    {newContent.trim() ? (
+                      <PostContent content={newContent} />
+                    ) : (
+                      <p className="text-xs text-slate-400">
+                        작성 탭에서 본문이나 HTML(예: &lt;table&gt;, &lt;br&gt;, &lt;b&gt;)을 입력하면 여기에서 미리 볼 수 있습니다.
+                      </p>
+                    )}
+                  </div>
+                ) : (
+                  <textarea
+                    rows={9}
+                    value={newContent}
+                    onChange={(e) => setNewContent(e.target.value)}
+                    placeholder="일반 글 또는 HTML 코드(<table>, <tr>, <td>, <br>, <b> 등)를 그대로 붙여넣어 작성할 수 있습니다."
+                    className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm font-mono outline-none focus:border-[#00388C]"
+                    required
+                  />
+                )}
+                <p className="text-[11px] text-slate-400 mt-1">
+                  무이자할부 안내표 등 HTML 소스를 그대로 붙여넣고 <strong>미리보기</strong>로 표가 정상 출력되는지 확인 후 등록하세요.
+                </p>
               </div>
               <button
                 type="submit"

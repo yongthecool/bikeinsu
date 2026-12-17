@@ -37,3 +37,40 @@ body {
 .animate-new-quote {
   animation: fadeInHighlight 1.6s ease-out;
 }
+
+/* 게시판 HTML 본문(표·무이자할부 안내 등) 전용 스타일 */
+.post-html-content {
+  overflow-x: auto;
+  word-break: break-word;
+  line-height: 1.75;
+}
+
+.post-html-content table {
+  width: 100%;
+  max-width: 100%;
+  border-collapse: collapse;
+  margin: 1rem 0;
+  font-size: 0.875rem;
+}
+
+.post-html-content th,
+.post-html-content td {
+  border: 1px solid #cbd5e1;
+  padding: 0.5rem 0.65rem;
+  vertical-align: middle;
+}
+
+.post-html-content th {
+  background-color: #f0f4fa;
+  color: #001c54;
+  font-weight: 700;
+}
+
+.post-html-content p {
+  margin: 0.5rem 0;
+}
+
+.post-html-content img {
+  max-width: 100%;
+  height: auto;
+}

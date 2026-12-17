@@ -3,6 +3,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { getStaticPostById, getStaticPosts } from "@/lib/gas-client";
 import AdminDeletePostButton from "@/components/AdminDeletePostButton";
+import PostContent, { stripHtmlForMeta } from "@/components/PostContent";
 import { ArrowLeft, Calendar, Eye, User } from "lucide-react";
 
 export function generateStaticParams() {
@@ -15,12 +16,12 @@ export async function generateMetadata({
   params: Promise<{ id: string }>;
 }): Promise<Metadata> {
   const { id } = await params;
-  const post = getStaticPostById(Number(id));
+  const post = getStaticPostById(Number(id), "INFO");
   if (!post) return { title: "오토바이보험정보" };
 
   return {
     title: `${post.title} - 오토바이보험정보`,
-    description: post.content.slice(0, 150),
+    description: stripHtmlForMeta(post.content, 150),
   };
 }
 
@@ -30,7 +31,7 @@ export default async function InfoDetailPage({
   params: Promise<{ id: string }>;
 }) {
   const { id } = await params;
-  const post = getStaticPostById(Number(id));
+  const post = getStaticPostById(Number(id), "INFO");
   if (!post || post.boardType !== "INFO") notFound();
 
   return (
@@ -56,8 +57,8 @@ export default async function InfoDetailPage({
           </div>
         </div>
 
-        <div className="p-6 min-h-[200px] text-sm sm:text-base text-slate-800 leading-relaxed whitespace-pre-wrap">
-          {post.content}
+        <div className="p-6 min-h-[200px]">
+          <PostContent content={post.content} />
         </div>
       </article>
 

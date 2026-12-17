@@ -48,8 +48,13 @@ export function getStaticPosts(boardType?: "NOTICE" | "QNA" | "INFO"): PostRecor
   return [...filtered].sort((a, b) => (a.createdAt < b.createdAt ? 1 : -1));
 }
 
-export function getStaticPostById(id: number): PostRecord | undefined {
-  return (staticPosts as PostRecord[]).find((p) => p.id === id);
+export function getStaticPostById(
+  id: number,
+  boardType?: "NOTICE" | "QNA" | "INFO"
+): PostRecord | undefined {
+  return (staticPosts as PostRecord[]).find(
+    (p) => p.id === id && (!boardType || p.boardType === boardType)
+  );
 }
 
 export function getStaticQuotes(): PublicQuoteRecord[] {

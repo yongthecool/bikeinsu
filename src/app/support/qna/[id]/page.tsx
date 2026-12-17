@@ -4,6 +4,7 @@ import { notFound } from "next/navigation";
 import { getStaticPostById, getStaticPosts } from "@/lib/gas-client";
 import AdminAnswerBox from "@/components/AdminAnswerBox";
 import AdminDeletePostButton from "@/components/AdminDeletePostButton";
+import PostContent, { stripHtmlForMeta } from "@/components/PostContent";
 import { ArrowLeft, Calendar, Eye, User, MessageSquareCheck } from "lucide-react";
 
 export function generateStaticParams() {
@@ -16,12 +17,12 @@ export async function generateMetadata({
   params: Promise<{ id: string }>;
 }): Promise<Metadata> {
   const { id } = await params;
-  const post = getStaticPostById(Number(id));
+  const post = getStaticPostById(Number(id), "QNA");
   if (!post) return { title: "질문과답변" };
 
   return {
     title: `${post.title} - 질문과답변`,
-    description: post.content.slice(0, 150),
+    description: stripHtmlForMeta(post.content, 150),
   };
 }
 
@@ -31,7 +32,7 @@ export default async function QnaDetailPage({
   params: Promise<{ id: string }>;
 }) {
   const { id } = await params;
-  const post = getStaticPostById(Number(id));
+  const post = getStaticPostById(Number(id), "QNA");
   if (!post || post.boardType !== "QNA") notFound();
 
   return (
@@ -66,8 +67,8 @@ export default async function QnaDetailPage({
           </div>
         </div>
 
-        <div className="p-6 min-h-[160px] text-sm sm:text-base text-slate-800 leading-relaxed whitespace-pre-wrap">
-          {post.content}
+        <div className="p-6 min-h-[160px]">
+          <PostContent content={post.content} />
         </div>
 
         {post.answer && (
