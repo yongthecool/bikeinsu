@@ -219,16 +219,39 @@ export async function fetchBoardPosts(boardType: "NOTICE" | "QNA" | "INFO"): Pro
   if (!url) return staticList;
 
   try {
-    const res = await fetch(`${url}?action=getPosts&boardType=${boardType}`, {
-      redirect: "follow",
-    });
-    const data = (await res.json()) as { ok?: boolean; posts?: PostRecord[] };
-    if (!data.ok || !Array.isArray(data.posts)) return staticList;
+    const [postsRes, deletedRes] = await Promise.all([
+      fetch(`${url}?action=getPosts&boardType=${boardType}`, { redirect: "follow" }),
+      fetch(`${url}?action=getPosts&boardType=DELETED`, { redirect: "follow" }).catch(() => null),
+    ]);
 
-    // 실시간 시트 글 + 정적 SEO 글 병합 (ID 중복 제거, 최신순 정렬)
+    const data = (await postsRes.json()) as { ok?: boolean; posts?: PostRecord[] };
+    const deletedKeys = new Set<string>();
+    if (deletedRes) {
+      try {
+        const delData = (await deletedRes.json()) as { ok?: boolean; posts?: PostRecord[] };
+        if (delData.ok && Array.isArray(delData.posts)) {
+          for (const d of delData.posts) {
+            if (d.title) deletedKeys.add(String(d.title).trim());
+          }
+        }
+      } catch {
+        // ignore deleted marker parse error
+      }
+    }
+
+    const isDeleted = (id: number) =>
+      deletedKeys.has(`${boardType}:${id}`) || deletedKeys.has(`ALL:${id}`);
+
+    // 실시간 시트 글 + 정적 SEO 글 병합 (삭제된 정적 글 제외, ID 중복 제거, 최신순 정렬)
     const map = new Map<number, PostRecord>();
-    for (const p of staticList) map.set(p.id, p);
-    for (const p of data.posts) map.set(p.id, p);
+    for (const p of staticList) {
+      if (!isDeleted(p.id)) map.set(p.id, p);
+    }
+    if (data.ok && Array.isArray(data.posts)) {
+      for (const p of data.posts) {
+        if (!isDeleted(p.id)) map.set(p.id, p);
+      }
+    }
     return Array.from(map.values()).sort((a, b) => (a.createdAt < b.createdAt ? 1 : -1));
   } catch {
     return staticList;
@@ -267,15 +290,41 @@ export async function answerBoardPost(id: number, answer: string, auth: AdminAut
   }
 }
 
-export async function deleteBoardPost(id: number, auth: AdminAuth): Promise<void> {
+export async function deleteBoardPost(
+  id: number,
+  auth: AdminAuth,
+  boardType?: "NOTICE" | "QNA" | "INFO"
+): Promise<void> {
   const data = await gasPost<{ ok?: boolean; error?: string }>({
     action: "deletePost",
     id,
     auth,
   });
-  if (!data.ok) {
-    throw new Error(data.error || "삭제 중 오류가 발생했습니다.");
+  if (data.ok) return;
+
+  // Google Sheets에 없는 정적(기존 이관) 게시글인 경우: 관리자 검증 후 DELETED 마커 저장
+  if (data.error === "Not found") {
+    const valid = await verifyAdminLogin(auth);
+    if (!valid) {
+      throw new Error("관리자 인증이 필요합니다.");
+    }
+    const marker = await gasPost<{ ok?: boolean; error?: string }>({
+      action: "createPost",
+      post: {
+        boardType: "DELETED",
+        title: `${boardType || "ALL"}:${id}`,
+        content: String(id),
+        authorName: "ADMIN_DELETE",
+      },
+      auth,
+    });
+    if (!marker.ok) {
+      throw new Error(marker.error || "삭제 처리 중 오류가 발생했습니다.");
+    }
+    return;
   }
+
+  throw new Error(data.error || "삭제 중 오류가 발생했습니다.");
 }
 
 export async function verifyAdminLogin(auth: AdminAuth): Promise<boolean> {

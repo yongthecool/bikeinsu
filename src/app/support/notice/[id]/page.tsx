@@ -69,7 +69,7 @@ export default async function NoticeDetailPage({
         >
           <ArrowLeft className="w-4 h-4" /> 목록으로
         </Link>
-        <AdminDeletePostButton postId={post.id} redirectTo="/support/notice" />
+        <AdminDeletePostButton postId={post.id} boardType="NOTICE" redirectTo="/support/notice" />
       </div>
     </div>
   );

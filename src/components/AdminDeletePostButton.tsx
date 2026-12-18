@@ -7,11 +7,13 @@ import { deleteBoardPost, getStoredAdminAuth } from "@/lib/gas-client";
 
 interface AdminDeletePostButtonProps {
   postId: number;
+  boardType: "NOTICE" | "QNA" | "INFO";
   redirectTo: string;
 }
 
 export default function AdminDeletePostButton({
   postId,
+  boardType,
   redirectTo,
 }: AdminDeletePostButtonProps) {
   const router = useRouter();
@@ -31,7 +33,7 @@ export default function AdminDeletePostButton({
 
     setDeleting(true);
     try {
-      await deleteBoardPost(postId, auth);
+      await deleteBoardPost(postId, auth, boardType);
       router.push(redirectTo);
     } catch (err) {
       alert(err instanceof Error ? err.message : "삭제 중 오류가 발생했습니다.");

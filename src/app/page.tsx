@@ -19,6 +19,7 @@ import {
   Car,
 } from "lucide-react";
 import KakaoTalkIcon from "@/components/KakaoTalkIcon";
+import PostDateText from "@/components/PostDateText";
 
 export default function HomePage() {
   const initialQuotes = getStaticQuotes();
@@ -95,7 +96,7 @@ export default function HomePage() {
                       {post.title}
                     </span>
                     <span className="text-[11px] text-slate-400 shrink-0">
-                      {post.createdAt.slice(5, 10)}
+                      <PostDateText date={post.createdAt} hideYearForPublic />
                     </span>
                   </Link>
                 </li>
@@ -167,7 +168,7 @@ export default function HomePage() {
                       {post.title}
                     </span>
                     <span className="text-[11px] text-slate-400 shrink-0">
-                      {post.createdAt.slice(5, 10)}
+                      <PostDateText date={post.createdAt} hideYearForPublic />
                     </span>
                   </Link>
                 </li>

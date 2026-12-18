@@ -5,6 +5,7 @@ import { getStaticPostById, getStaticPosts } from "@/lib/gas-client";
 import AdminAnswerBox from "@/components/AdminAnswerBox";
 import AdminDeletePostButton from "@/components/AdminDeletePostButton";
 import PostContent, { stripHtmlForMeta } from "@/components/PostContent";
+import PostDateText from "@/components/PostDateText";
 import { ArrowLeft, Calendar, Eye, User, MessageSquareCheck } from "lucide-react";
 
 export function generateStaticParams() {
@@ -59,7 +60,8 @@ export default async function QnaDetailPage({
               <User className="w-3.5 h-3.5" /> {post.authorName}
             </span>
             <span className="inline-flex items-center gap-1">
-              <Calendar className="w-3.5 h-3.5" /> {post.createdAt.slice(0, 10)}
+              <Calendar className="w-3.5 h-3.5" />{" "}
+              <PostDateText date={post.createdAt} hideYearForPublic />
             </span>
             <span className="inline-flex items-center gap-1">
               <Eye className="w-3.5 h-3.5" /> 조회 {post.views}
@@ -80,7 +82,7 @@ export default async function QnaDetailPage({
               </div>
               {post.answeredAt && (
                 <span className="text-xs text-slate-500">
-                  {post.answeredAt.slice(0, 10)}
+                  <PostDateText date={post.answeredAt} hideYearForPublic />
                 </span>
               )}
             </div>
@@ -100,7 +102,7 @@ export default async function QnaDetailPage({
         >
           <ArrowLeft className="w-4 h-4" /> 목록으로
         </Link>
-        <AdminDeletePostButton postId={post.id} redirectTo="/support/qna" />
+        <AdminDeletePostButton postId={post.id} boardType="QNA" redirectTo="/support/qna" />
       </div>
     </div>
   );

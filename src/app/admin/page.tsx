@@ -159,13 +159,13 @@ export default function AdminPage() {
     }
   };
 
-  const handleDeletePost = async (id: number) => {
+  const handleDeletePost = async (post: PostRecord) => {
     if (!auth || !confirm("이 게시글을 삭제하시겠습니까?")) return;
     try {
-      await deleteBoardPost(id, auth);
-      setPosts((prev) => prev.filter((p) => p.id !== id));
+      await deleteBoardPost(post.id, auth, post.boardType);
+      setPosts((prev) => prev.filter((p) => p.id !== post.id));
     } catch (err) {
-      alert(err instanceof Error ? err.message : "삭제 실패 (정적 기본글은 코드에서 제거하세요)");
+      alert(err instanceof Error ? err.message : "삭제 실패");
     }
   };
 
@@ -632,7 +632,7 @@ export default function AdminPage() {
                       )}
                       <button
                         type="button"
-                        onClick={() => handleDeletePost(post.id)}
+                        onClick={() => handleDeletePost(post)}
                         className="p-1.5 text-rose-500 hover:text-rose-700 cursor-pointer"
                       >
                         <Trash2 className="w-4 h-4" />

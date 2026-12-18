@@ -64,6 +64,11 @@ export default function BoardClient({
   const [savingAnswer, setSavingAnswer] = useState(false);
 
   const isQna = boardType === "QNA";
+  const hideYearForPublic = boardType === "QNA" || boardType === "INFO";
+  const formatDisplayDate = (iso: string) => {
+    const ymd = String(iso || "").slice(0, 10);
+    return hideYearForPublic && !isAdmin ? ymd.slice(5, 10) : ymd;
+  };
 
   const refreshChallenge = () => {
     setSpamA(Math.floor(Math.random() * 9) + 1);
@@ -163,7 +168,7 @@ export default function BoardClient({
     if (!auth) return;
     if (!confirm("이 게시글을 정말 삭제하시겠습니까?")) return;
     try {
-      await deleteBoardPost(id, auth);
+      await deleteBoardPost(id, auth, boardType);
       setPosts((prev) => prev.filter((p) => p.id !== id));
       setSelectedLivePost(null);
     } catch (err) {
@@ -242,7 +247,7 @@ export default function BoardClient({
                 </div>
                 <div className="flex items-center justify-between text-[11px] text-slate-400 mt-1.5">
                   <span>{post.authorName}</span>
-                  <span>{post.createdAt.slice(0, 10)}</span>
+                  <span>{formatDisplayDate(post.createdAt)}</span>
                 </div>
               </>
             );
@@ -336,7 +341,7 @@ export default function BoardClient({
                       {post.authorName}
                     </td>
                     <td className="py-3.5 px-4 text-center text-xs text-slate-500">
-                      {post.createdAt.slice(0, 10)}
+                      {formatDisplayDate(post.createdAt)}
                     </td>
                   </tr>
                 );
@@ -550,7 +555,7 @@ export default function BoardClient({
                   <User className="w-3.5 h-3.5" /> {selectedLivePost.authorName}
                 </span>
                 <span className="inline-flex items-center gap-1">
-                  <Calendar className="w-3.5 h-3.5" /> {selectedLivePost.createdAt.slice(0, 10)}
+                  <Calendar className="w-3.5 h-3.5" /> {formatDisplayDate(selectedLivePost.createdAt)}
                 </span>
               </div>
 

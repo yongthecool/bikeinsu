@@ -4,6 +4,7 @@ import { notFound } from "next/navigation";
 import { getStaticPostById, getStaticPosts } from "@/lib/gas-client";
 import AdminDeletePostButton from "@/components/AdminDeletePostButton";
 import PostContent, { stripHtmlForMeta } from "@/components/PostContent";
+import PostDateText from "@/components/PostDateText";
 import { ArrowLeft, Calendar, Eye, User } from "lucide-react";
 
 export function generateStaticParams() {
@@ -49,7 +50,8 @@ export default async function InfoDetailPage({
               <User className="w-3.5 h-3.5" /> {post.authorName}
             </span>
             <span className="inline-flex items-center gap-1">
-              <Calendar className="w-3.5 h-3.5" /> {post.createdAt.slice(0, 10)}
+              <Calendar className="w-3.5 h-3.5" />{" "}
+              <PostDateText date={post.createdAt} hideYearForPublic />
             </span>
             <span className="inline-flex items-center gap-1">
               <Eye className="w-3.5 h-3.5" /> 조회 {post.views}
@@ -69,7 +71,7 @@ export default async function InfoDetailPage({
         >
           <ArrowLeft className="w-4 h-4" /> 목록으로
         </Link>
-        <AdminDeletePostButton postId={post.id} redirectTo="/support/info" />
+        <AdminDeletePostButton postId={post.id} boardType="INFO" redirectTo="/support/info" />
       </div>
     </div>
   );
