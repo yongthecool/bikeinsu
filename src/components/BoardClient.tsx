@@ -218,8 +218,67 @@ export default function BoardClient({
           </div>
         </div>
 
-        {/* 게시글 목록 테이블 */}
-        <div className="overflow-x-auto">
+        {/* 모바일 전용 제목 위주 리스트 */}
+        <div className="sm:hidden divide-y divide-slate-100">
+          {paginatedPosts.map((post) => {
+            const isStatic = Boolean(getStaticPostById(post.id, boardType));
+            const inner = (
+              <>
+                <div className="flex items-start gap-2">
+                  {isQna && (
+                    <span
+                      className={`shrink-0 mt-0.5 px-2 py-0.5 rounded text-[10px] font-bold ${
+                        post.answer
+                          ? "bg-[#E6EEFB] text-[#00388C]"
+                          : "bg-slate-100 text-slate-500"
+                      }`}
+                    >
+                      {post.answer ? "답변완료" : "답변대기"}
+                    </span>
+                  )}
+                  <span className="text-sm font-semibold text-slate-800 leading-snug line-clamp-2">
+                    {post.title}
+                  </span>
+                </div>
+                <div className="flex items-center justify-between text-[11px] text-slate-400 mt-1.5">
+                  <span>{post.authorName}</span>
+                  <span>{post.createdAt.slice(0, 10)}</span>
+                </div>
+              </>
+            );
+
+            return isStatic ? (
+              <Link
+                key={post.id}
+                href={`${basePath}/${post.id}`}
+                className="block px-4 py-3.5 active:bg-[#F0F4FA]/70 transition-colors"
+              >
+                {inner}
+              </Link>
+            ) : (
+              <button
+                key={post.id}
+                type="button"
+                onClick={() => {
+                  setSelectedLivePost(post);
+                  setAnswerDraft(post.answer || "");
+                }}
+                className="block w-full text-left px-4 py-3.5 active:bg-[#F0F4FA]/70 transition-colors cursor-pointer"
+              >
+                {inner}
+              </button>
+            );
+          })}
+
+          {filteredPosts.length === 0 && (
+            <div className="py-12 text-center text-sm text-slate-400">
+              등록된 게시글이 없습니다.
+            </div>
+          )}
+        </div>
+
+        {/* 데스크톱 게시글 목록 테이블 */}
+        <div className="hidden sm:block overflow-x-auto">
           <table className="w-full text-sm text-left border-collapse">
             <thead>
               <tr className="bg-slate-50 text-slate-600 text-xs font-bold border-b border-slate-200">
