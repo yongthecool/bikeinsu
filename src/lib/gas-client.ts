@@ -258,6 +258,15 @@ export async function fetchBoardPosts(boardType: "NOTICE" | "QNA" | "INFO"): Pro
   }
 }
 
+function escapeHtmlForEmail(str: string): string {
+  return String(str || "")
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;")
+    .replace(/'/g, "&#39;");
+}
+
 export async function createBoardPost(
   post: {
     boardType: "NOTICE" | "QNA" | "INFO";
@@ -275,6 +284,44 @@ export async function createBoardPost(
   if (!data.ok || !data.post) {
     throw new Error(data.error || "게시글 등록 중 오류가 발생했습니다.");
   }
+
+  // 질문과답변(Q&A) 신규 글 등록 시 관리자 메일(5990524@naver.com) 자동 알림 발송
+  if (post.boardType === "QNA") {
+    try {
+      const nowKst = new Intl.DateTimeFormat("ko-KR", {
+        timeZone: "Asia/Seoul",
+        year: "numeric",
+        month: "2-digit",
+        day: "2-digit",
+        hour: "2-digit",
+        minute: "2-digit",
+        second: "2-digit",
+        hour12: false,
+      }).format(new Date());
+
+      const safeAuthor = escapeHtmlForEmail(post.authorName || "고객");
+      const safeTitle = escapeHtmlForEmail(post.title);
+      const safeContent = escapeHtmlForEmail(post.content).replace(/\r?\n/g, "<br/>");
+
+      await gasPost({
+        action: "sendEmail",
+        subject: `[오토바이보험넷] 질문과답변(Q&A) 신규 질문 - ${post.title}`,
+        text: `작성자: ${post.authorName}\n제목: ${post.title}\n내용:\n${post.content}\n\n관리자 페이지: https://bikeinsu.net/admin`,
+        html:
+          `<h2>질문과답변(Q&amp;A) 신규 질문이 등록되었습니다</h2>` +
+          `<p>등록일시: ${nowKst}</p>` +
+          `<table border="1" cellpadding="8" cellspacing="0" style="border-collapse:collapse;max-width:640px;width:100%;">` +
+          `<tr><th style="width:100px;background:#f4f6fa;text-align:left;">작성자</th><td>${safeAuthor}</td></tr>` +
+          `<tr><th style="background:#f4f6fa;text-align:left;">제목</th><td><strong>${safeTitle}</strong></td></tr>` +
+          `<tr><th style="background:#f4f6fa;text-align:left;vertical-align:top;">질문 내용</th><td style="line-height:1.6;">${safeContent}</td></tr>` +
+          `</table>` +
+          `<p style="margin-top:16px;"><a href="https://bikeinsu.net/admin" style="display:inline-block;padding:10px 16px;background:#001C54;color:#ffffff;text-decoration:none;border-radius:6px;font-weight:bold;">관리자 페이지에서 답변하기</a></p>`,
+      });
+    } catch {
+      // 메일 발송 실패가 게시글 등록 자체를 막지 않도록 무시
+    }
+  }
+
   return data.post;
 }
 
