@@ -97,6 +97,7 @@ export default function BikeQuoteForm({
           ageLimit,
           driverLimit,
           propertyDamage,
+          violationDiscount: violation === "할인적용",
         }),
         submitBikeQuote({
           customerName,

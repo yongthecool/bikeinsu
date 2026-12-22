@@ -10,7 +10,7 @@ import readline from "node:readline";
 
 const CSV_PATH =
   process.argv[2] || "C:\\Users\\JANG\\Desktop\\bikeinsu사이트 리뉴얼\\db\\tayo.csv";
-const OUT_DIR = path.resolve("public/rates");
+const OUT_DIR = path.resolve(process.argv[3] || "public/rates");
 
 const INSURER_INDEX = { 현대: 0, 동부: 1, 메리츠: 2, KB: 3, 삼성: 4 };
 const VALID_USAGE = { 가정: "home", 비유상: "biz", 유상: "paid" };

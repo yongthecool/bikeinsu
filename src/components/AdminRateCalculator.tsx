@@ -402,7 +402,7 @@ export default function AdminRateCalculator({
                   className={`col-span-7 ${selectClass} ${!violationDiscount ? "font-bold text-[#EB3300]" : ""}`}
                 >
                   <option value="기본">{violationPeriodLabel}</option>
-                  <option value="할인적용">할인적용 (-0.6%)</option>
+                  <option value="할인적용">할인적용</option>
                 </select>
               </div>
 

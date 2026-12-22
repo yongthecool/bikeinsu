@@ -368,6 +368,7 @@ export default function AdminPage() {
                           ageLimit: String(q.ageLimit || ""),
                           driverLimit: String(q.driverLimit || ""),
                           propertyDamage: String(q.propertyDamage || ""),
+                          violationDiscount: String(q.violation || "").includes("할인"),
                         });
                         setCalcCustomerLabel(`${String(q.customerName || "")} (${String(q.phone || "")})`);
                         setActiveTab("calc");

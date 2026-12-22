@@ -62,7 +62,7 @@ export const BIKE_FORM_OPTIONS = {
     "10Z 이하(할증)",
   ],
   career: ["1년미만", "2년미만", "3년미만", "3년이상"],
-  violation: ["기본", "할인(무사고/무위반)", "할증(법규위반)"],
+  violation: ["할인적용"],
   ageLimit: [
     "전연령",
     "만21세이상",

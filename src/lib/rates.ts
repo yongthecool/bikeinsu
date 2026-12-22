@@ -15,8 +15,8 @@ export interface RateLookupInput {
   ageLimit: string;
   driverLimit: string;
   propertyDamage: string;
-  // 관리자 전용 추가 옵션
-  violationDiscount?: boolean; // 법규위반 할인적용 (-0.6%)
+  // 추가 옵션
+  violationDiscount?: boolean; // true: 법규위반 할인적용(bike_nopenal) / false: 기본(tayo)
   modelYear?: number;
   accidentHistory?: AccidentHistoryType;
   dbUnder120cc?: boolean;
@@ -287,19 +287,18 @@ function applyPhpFormula(
   const acc = getAccidentFactors(input.accidentHistory, isHome);
   const yr = getYearFactors(input.modelYear, isHome);
   const dbCc = input.dbUnder120cc ? 0.884 : 1;
-  const violation = input.violationDiscount ? 0.994 : 1;
 
   let computed = basePrice;
   if (insurerName === "메리츠") {
-    computed = basePrice * yr.메리츠 * acc.메리츠 * violation;
+    computed = basePrice * yr.메리츠 * acc.메리츠;
   } else if (insurerName === "KB") {
-    computed = basePrice * yr.KB * acc.KB * violation;
+    computed = basePrice * yr.KB * acc.KB;
   } else if (insurerName === "동부") {
-    computed = basePrice * acc.동부 * yr.동부 * dbCc * violation;
+    computed = basePrice * acc.동부 * yr.동부 * dbCc;
   } else if (insurerName === "삼성") {
-    computed = basePrice * yr.삼성 * violation;
+    computed = basePrice * yr.삼성;
   } else if (insurerName === "현대") {
-    computed = basePrice * acc.현대 * yr.현대 * violation;
+    computed = basePrice * acc.현대 * yr.현대;
   }
 
   return Math.round(computed);
@@ -358,7 +357,8 @@ export async function lookupBikeRates(
   const grade = mapGrade(input.discountGrade);
 
   const fileKey = `${usage}_${cc}_${driver}_${prop}_${ageBucket}`;
-  const url = withBasePath(`/rates/${fileKey}.json`);
+  const rateDir = input.violationDiscount ? "/rates_nopenal" : "/rates";
+  const url = withBasePath(`${rateDir}/${fileKey}.json`);
 
   try {
     const res = await fetch(url);
@@ -411,7 +411,7 @@ export async function lookupBikeRates(
       extraParts.push(input.accidentHistory);
     }
     if (input.dbUnder120cc) extraParts.push("동부 101~120cc이하(88.4%)");
-    if (input.violationDiscount) extraParts.push("법규위반 할인(-0.6%)");
+    if (input.violationDiscount) extraParts.push("법규위반 할인적용");
 
     return {
       age,
