@@ -678,6 +678,10 @@ export default function AdminPage() {
         <AdminRateCalculator
           initialInput={calcInput}
           customerLabel={calcCustomerLabel}
+          onReset={() => {
+            setCalcInput(null);
+            setCalcCustomerLabel("");
+          }}
         />
       )}
     </div>

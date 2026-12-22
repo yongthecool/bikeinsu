@@ -10,11 +10,12 @@ import {
   calculateAgeFromBirthDate,
   lookupBikeRates,
 } from "@/lib/rates";
-import { Calculator, ShieldPlus, ArrowLeft, HelpCircle } from "lucide-react";
+import { Calculator, ShieldPlus, ArrowLeft, HelpCircle, RotateCcw } from "lucide-react";
 
 interface AdminRateCalculatorProps {
   initialInput?: Partial<RateLookupInput> | null;
   customerLabel?: string;
+  onReset?: () => void;
 }
 
 const CURRENT_YEAR = new Date().getFullYear();
@@ -113,6 +114,7 @@ function AdminCoverageTable({
 export default function AdminRateCalculator({
   initialInput,
   customerLabel,
+  onReset,
 }: AdminRateCalculatorProps) {
   const [birthDate, setBirthDate] = useState(initialInput?.birthDate || "810123");
   const [displacement, setDisplacement] = useState(
@@ -209,6 +211,25 @@ export default function AdminRateCalculator({
     return "";
   };
 
+  const handleReset = () => {
+    setBirthDate("");
+    setDisplacement(ADMIN_DISPLACEMENT_OPTIONS[0]);
+    setUsageType(BIKE_FORM_OPTIONS.usageType[0]);
+    setDiscountGrade(BIKE_FORM_OPTIONS.discountGrade[0]);
+    setCareer(BIKE_FORM_OPTIONS.career[0]);
+    setViolationDiscount(false);
+    setAgeLimit(BIKE_FORM_OPTIONS.ageLimit[0]);
+    setDriverLimit(BIKE_FORM_OPTIONS.driverLimit[0]);
+    setPropertyDamage(BIKE_FORM_OPTIONS.propertyDamage[0]);
+    setModelYear(CURRENT_YEAR);
+    setAccidentHistory("기본");
+    setDbUnder120cc(false);
+    setValidationError("");
+    setResult(null);
+    setShowJaso(false);
+    onReset?.();
+  };
+
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     setValidationError("");
@@ -264,11 +285,21 @@ export default function AdminRateCalculator({
               관리자 전용 5개 보험사 실명 비교견적 산출
             </h2>
           </div>
-          {customerLabel && (
-            <span className="px-3 py-1 rounded-full bg-[#E6EEFB] text-[#00388C] text-xs font-extrabold">
-              조회 대상: {customerLabel}
-            </span>
-          )}
+          <div className="flex items-center gap-2">
+            {customerLabel && (
+              <span className="px-3 py-1 rounded-full bg-[#E6EEFB] text-[#00388C] text-xs font-extrabold">
+                조회 대상: {customerLabel}
+              </span>
+            )}
+            <button
+              type="button"
+              onClick={handleReset}
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-slate-300 bg-white hover:bg-slate-50 text-slate-700 text-xs font-bold transition-colors cursor-pointer"
+            >
+              <RotateCcw className="w-3.5 h-3.5" />
+              초기화
+            </button>
+          </div>
         </div>
 
         {validationError && (
