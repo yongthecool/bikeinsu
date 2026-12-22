@@ -73,7 +73,7 @@ export const BIKE_FORM_OPTIONS = {
     "만43세이상",
     "만48세이상",
   ],
-  driverLimit: ["누구나", "기명피보험자 1인", "부부한정", "가족한정"],
+  driverLimit: ["누구나", "가족한정", "기명피보험자 1인"],
   propertyDamage: ["50만원", "200만원"],
 };
 
