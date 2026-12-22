@@ -37,6 +37,23 @@ const ADMIN_DISPLACEMENT_OPTIONS = [
   "대형 / 15KW 초과 (전기)",
 ];
 
+function normalizeAdminDisplacement(raw?: string): string {
+  if (!raw) return ADMIN_DISPLACEMENT_OPTIONS[0];
+  if (ADMIN_DISPLACEMENT_OPTIONS.includes(raw)) return raw;
+  if (raw.includes("전기") || raw.includes("KW")) {
+    if (raw.includes("소형A") || raw.includes("4KW 이하")) return ADMIN_DISPLACEMENT_OPTIONS[4];
+    if (raw.includes("소형B") || raw.includes("11KW")) return ADMIN_DISPLACEMENT_OPTIONS[5];
+    if (raw.includes("대형") || raw.includes("15KW 초과")) return ADMIN_DISPLACEMENT_OPTIONS[7];
+    return ADMIN_DISPLACEMENT_OPTIONS[6];
+  }
+  if (raw.includes("50cc 미만") || raw.includes("소형A")) return ADMIN_DISPLACEMENT_OPTIONS[0];
+  if (raw.includes("50cc~100cc") || raw.includes("소형B")) return ADMIN_DISPLACEMENT_OPTIONS[1];
+  if (raw.includes("260cc 초과") || raw.includes("250cc 초과") || raw.includes("대형")) {
+    return ADMIN_DISPLACEMENT_OPTIONS[3];
+  }
+  return ADMIN_DISPLACEMENT_OPTIONS[2];
+}
+
 function AdminCoverageTable({
   table,
   accent,
@@ -99,7 +116,7 @@ export default function AdminRateCalculator({
 }: AdminRateCalculatorProps) {
   const [birthDate, setBirthDate] = useState(initialInput?.birthDate || "810123");
   const [displacement, setDisplacement] = useState(
-    initialInput?.displacement || ADMIN_DISPLACEMENT_OPTIONS[0]
+    normalizeAdminDisplacement(initialInput?.displacement)
   );
   const [usageType, setUsageType] = useState(
     initialInput?.usageType || BIKE_FORM_OPTIONS.usageType[0]
@@ -149,7 +166,7 @@ export default function AdminRateCalculator({
     if (initialInput) {
       const next: RateLookupInput = {
         birthDate: initialInput.birthDate || "810123",
-        displacement: initialInput.displacement || ADMIN_DISPLACEMENT_OPTIONS[0],
+        displacement: normalizeAdminDisplacement(initialInput.displacement),
         usageType: initialInput.usageType || BIKE_FORM_OPTIONS.usageType[0],
         discountGrade: initialInput.discountGrade || BIKE_FORM_OPTIONS.discountGrade[0],
         career: initialInput.career || BIKE_FORM_OPTIONS.career[0],
