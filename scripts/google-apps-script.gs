@@ -17,6 +17,34 @@ const MAIL_TO = "5990524@naver.com";
 const ADMIN_ID = "admin";
 const ADMIN_PASSWORD = "bikeinsu2026!"; // 필요 시 원하는 비밀번호로 변경하세요
 const MAX_QUOTES_RETAINED = 100;
+const GITHUB_REPO = "yongthecool/bikeinsu";
+
+/**
+ * 새 글 등록/답변/삭제 시 GitHub Actions 정적 SEO 재빌드를 자동 트리거합니다.
+ * (Apps Script 프로젝트 설정 -> 스크립트 속성 -> GITHUB_TOKEN 등록 시 자동 작동)
+ */
+function triggerGithubSeoRebuild(reason) {
+  try {
+    const token = PropertiesService.getScriptProperties().getProperty("GITHUB_TOKEN");
+    if (!token) return;
+    UrlFetchApp.fetch("https://api.github.com/repos/" + GITHUB_REPO + "/dispatches", {
+      method: "post",
+      contentType: "application/json",
+      headers: {
+        Authorization: "Bearer " + token,
+        Accept: "application/vnd.github+json",
+        "X-GitHub-Api-Version": "2022-11-28",
+      },
+      payload: JSON.stringify({
+        event_type: "posts-updated",
+        client_payload: { reason: reason || "post-change", at: new Date().toISOString() },
+      }),
+      muteHttpExceptions: true,
+    });
+  } catch (err) {
+    // 트리거 실패가 게시글 등록/수정 자체를 막지 않도록 무시
+  }
+}
 
 function getOrCreateSpreadsheet() {
   const props = PropertiesService.getScriptProperties();
@@ -300,6 +328,7 @@ function doPost(e) {
         id, boardType, p.title || "", p.content || "", p.authorName || "고객",
         0, "", "", createdAt
       ]);
+      triggerGithubSeoRebuild("createPost:" + boardType);
       return jsonOut({
         ok: true,
         post: {
@@ -319,6 +348,7 @@ function doPost(e) {
         if (String(values[i][0]) === String(body.id)) {
           sheet.getRange(i + 1, 7).setValue(body.answer || "");
           sheet.getRange(i + 1, 8).setValue(body.answer ? new Date().toISOString() : "");
+          triggerGithubSeoRebuild("answerPost:" + body.id);
           return jsonOut({ ok: true });
         }
       }
@@ -333,6 +363,7 @@ function doPost(e) {
       for (let i = 1; i < values.length; i++) {
         if (String(values[i][0]) === String(body.id)) {
           sheet.deleteRow(i + 1);
+          triggerGithubSeoRebuild("deletePost:" + body.id);
           return jsonOut({ ok: true });
         }
       }
