@@ -15,19 +15,15 @@ import {
 } from "@/lib/constants";
 import { getStaticPosts, getStaticQuotes } from "@/lib/gas-client";
 import HomeInteractiveSection from "@/components/HomeInteractiveSection";
+import HomeBoardSection from "@/components/HomeBoardSection";
 import PenaltyCalculator from "@/components/PenaltyCalculator";
 import {
-  ArrowRight,
-  Bell,
-  BookOpen,
   CreditCard,
   FileText,
-  HelpCircle,
   UserCheck,
   Car,
 } from "lucide-react";
 import KakaoTalkIcon from "@/components/KakaoTalkIcon";
-import PostDateText from "@/components/PostDateText";
 
 export default function HomePage() {
   const initialQuotes = getStaticQuotes();
@@ -76,115 +72,12 @@ export default function HomePage() {
         </div>
       </section>
 
-      {/* 4. 게시판 일부 보이기: 공지사항 / 질문과답변 / 오토바이보험정보 */}
-      <section className="max-w-7xl mx-auto px-4 sm:px-6">
-        <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-          {/* 공지사항 */}
-          <div className="bg-white rounded-2xl border border-slate-200 shadow-xs p-5 flex flex-col">
-            <div className="flex items-center justify-between pb-3 border-b border-slate-200">
-              <div className="flex items-center gap-2">
-                <Bell className="w-4.5 h-4.5 text-[#00388C]" />
-                <h2 className="font-extrabold text-[#001C54]">공지사항</h2>
-              </div>
-              <Link
-                href="/support/notice"
-                className="text-xs font-bold text-slate-500 hover:text-[#00388C] inline-flex items-center gap-0.5"
-              >
-                더보기 <ArrowRight className="w-3.5 h-3.5" />
-              </Link>
-            </div>
-            <ul className="divide-y divide-slate-100 mt-2 flex-1">
-              {notices.map((post) => (
-                <li key={post.id} className="py-2.5">
-                  <Link
-                    href={`/support/notice/${post.id}`}
-                    className="flex items-center justify-between gap-2 group"
-                  >
-                    <span className="text-sm text-slate-700 group-hover:text-[#00388C] truncate font-medium">
-                      {post.title}
-                    </span>
-                    <span className="text-[11px] text-slate-400 shrink-0">
-                      <PostDateText date={post.createdAt} hideYearForPublic />
-                    </span>
-                  </Link>
-                </li>
-              ))}
-            </ul>
-          </div>
-
-          {/* 질문과답변 */}
-          <div className="bg-white rounded-2xl border border-slate-200 shadow-xs p-5 flex flex-col">
-            <div className="flex items-center justify-between pb-3 border-b border-slate-200">
-              <div className="flex items-center gap-2">
-                <HelpCircle className="w-4.5 h-4.5 text-[#00388C]" />
-                <h2 className="font-extrabold text-[#001C54]">질문과답변 (Q&amp;A)</h2>
-              </div>
-              <Link
-                href="/support/qna"
-                className="text-xs font-bold text-slate-500 hover:text-[#00388C] inline-flex items-center gap-0.5"
-              >
-                더보기 <ArrowRight className="w-3.5 h-3.5" />
-              </Link>
-            </div>
-            <ul className="divide-y divide-slate-100 mt-2 flex-1">
-              {qnas.map((post) => (
-                <li key={post.id} className="py-2.5">
-                  <Link
-                    href={`/support/qna/${post.id}`}
-                    className="flex items-center justify-between gap-2 group"
-                  >
-                    <span className="text-sm text-slate-700 group-hover:text-[#00388C] truncate font-medium">
-                      {post.title}
-                    </span>
-                    <span
-                      className={`text-[10px] font-bold px-2 py-0.5 rounded-md shrink-0 ${
-                        post.answer
-                          ? "bg-[#E6EEFB] text-[#00388C]"
-                          : "bg-slate-100 text-slate-500"
-                      }`}
-                    >
-                      {post.answer ? "답변완료" : "대기중"}
-                    </span>
-                  </Link>
-                </li>
-              ))}
-            </ul>
-          </div>
-
-          {/* 오토바이보험정보 */}
-          <div className="bg-white rounded-2xl border border-slate-200 shadow-xs p-5 flex flex-col">
-            <div className="flex items-center justify-between pb-3 border-b border-slate-200">
-              <div className="flex items-center gap-2">
-                <BookOpen className="w-4.5 h-4.5 text-[#00388C]" />
-                <h2 className="font-extrabold text-[#001C54]">오토바이보험정보</h2>
-              </div>
-              <Link
-                href="/support/info"
-                className="text-xs font-bold text-slate-500 hover:text-[#00388C] inline-flex items-center gap-0.5"
-              >
-                더보기 <ArrowRight className="w-3.5 h-3.5" />
-              </Link>
-            </div>
-            <ul className="divide-y divide-slate-100 mt-2 flex-1">
-              {infos.map((post) => (
-                <li key={post.id} className="py-2.5">
-                  <Link
-                    href={`/support/info/${post.id}`}
-                    className="flex items-center justify-between gap-2 group"
-                  >
-                    <span className="text-sm text-slate-700 group-hover:text-[#00388C] truncate font-medium">
-                      {post.title}
-                    </span>
-                    <span className="text-[11px] text-slate-400 shrink-0">
-                      <PostDateText date={post.createdAt} hideYearForPublic />
-                    </span>
-                  </Link>
-                </li>
-              ))}
-            </ul>
-          </div>
-        </div>
-      </section>
+      {/* 4. 게시판 일부 보이기: 공지사항 / 질문과답변 / 오토바이보험정보 (실시간 삭제·신규글 반영) */}
+      <HomeBoardSection
+        initialNotices={notices}
+        initialQnas={qnas}
+        initialInfos={infos}
+      />
 
       {/* 5. 미가입과태료계산기 & 6. 신용카드 무이자 안내 & 7. 카톡상담 바로가기 */}
       <section className="max-w-7xl mx-auto px-4 sm:px-6">
