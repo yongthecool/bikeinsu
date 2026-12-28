@@ -75,12 +75,14 @@ export const metadata: Metadata = {
       "max-image-preview": "large",
     },
   },
-  // 네이버 서치어드바이저 및 구글 서치콘솔 소유 확인 코드 (발급 후 값만 채우세요)
+  // 네이버 서치어드바이저 및 구글 서치콘솔 소유 확인 코드
   verification: {
     google: process.env.NEXT_PUBLIC_GOOGLE_VERIFICATION || undefined,
-    other: process.env.NEXT_PUBLIC_NAVER_VERIFICATION
-      ? { "naver-site-verification": process.env.NEXT_PUBLIC_NAVER_VERIFICATION }
-      : undefined,
+    other: {
+      "naver-site-verification":
+        process.env.NEXT_PUBLIC_NAVER_VERIFICATION ||
+        "39b537d16a1e17f2db86b8f00b26c2842e5f7de1",
+    },
   },
 };
 
