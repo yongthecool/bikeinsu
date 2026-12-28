@@ -1,14 +1,16 @@
 import type { Metadata } from "next";
 import { INSURER_CALL_CENTERS, SITE_INFO, withBasePath } from "@/lib/constants";
+import { buildPageMetadata } from "@/lib/seo";
 import PenaltyCalculator from "@/components/PenaltyCalculator";
 import KakaoTalkIcon from "@/components/KakaoTalkIcon";
 import { FileCheck2, Printer, Mail, Phone, Info } from "lucide-react";
 
-export const metadata: Metadata = {
+export const metadata: Metadata = buildPageMetadata({
   title: "번호확정요청",
   description:
     "오토바이보험 신규 등록 시 차대번호로 가입하신 경우 번호판 발급 후 번호확정 요청 안내. 팩스 0505-990-8800 및 주요 보험사 콜센터 번호 안내.",
-};
+  pathname: "/plate-confirm/",
+});
 
 export default function PlateConfirmPage() {
   return (

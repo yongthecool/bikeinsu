@@ -1,12 +1,14 @@
 import type { Metadata } from "next";
 import { SITE_INFO } from "@/lib/constants";
+import { buildPageMetadata } from "@/lib/seo";
 import { ExternalLink, ShieldCheck, Phone, Building2 } from "lucide-react";
 
-export const metadata: Metadata = {
+export const metadata: Metadata = buildPageMetadata({
   title: "보험판매인조회",
   description:
     "금융소비자보호법 제16조2에 따른 방문·전화권유 판매인 및 법인보험대리점 공식 정보 조회(이클린보험서비스).",
-};
+  pathname: "/support/agent/",
+});
 
 export default function SupportAgentPage() {
   return (

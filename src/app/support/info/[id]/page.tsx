@@ -3,8 +3,9 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { getStaticPostById, getStaticPosts } from "@/lib/gas-client";
 import AdminDeletePostButton from "@/components/AdminDeletePostButton";
-import PostContent, { stripHtmlForMeta } from "@/components/PostContent";
+import PostContent from "@/components/PostContent";
 import PostDateText from "@/components/PostDateText";
+import { buildPostJsonLd, buildPostMetadata } from "@/lib/seo";
 import { ArrowLeft, Calendar, Eye, User } from "lucide-react";
 
 export function generateStaticParams() {
@@ -20,10 +21,7 @@ export async function generateMetadata({
   const post = getStaticPostById(Number(id), "INFO");
   if (!post) return { title: "오토바이보험정보" };
 
-  return {
-    title: `${post.title} - 오토바이보험정보`,
-    description: stripHtmlForMeta(post.content, 150),
-  };
+  return buildPostMetadata(post, { folder: "info", boardName: "오토바이보험정보" });
 }
 
 export default async function InfoDetailPage({
@@ -35,8 +33,14 @@ export default async function InfoDetailPage({
   const post = getStaticPostById(Number(id), "INFO");
   if (!post || post.boardType !== "INFO") notFound();
 
+  const jsonLd = buildPostJsonLd(post, { folder: "info", boardName: "오토바이보험정보" });
+
   return (
     <div className="space-y-5">
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
+      />
       <article className="bg-white rounded-2xl border border-slate-200 shadow-xs overflow-hidden">
         <div className="p-6 border-b border-slate-100 space-y-3">
           <span className="inline-block px-2.5 py-0.5 rounded-md bg-[#E6EEFB] text-[#00388C] text-xs font-bold">

@@ -1,4 +1,12 @@
+import type { Metadata } from "next";
 import Link from "next/link";
+import { buildCanonicalUrl } from "@/lib/seo";
+
+export const metadata: Metadata = {
+  alternates: {
+    canonical: buildCanonicalUrl("/"),
+  },
+};
 import {
   CREDIT_CARD_BENEFITS,
   PARTNER_INSURERS,

@@ -1,13 +1,15 @@
 import type { Metadata } from "next";
 import BikeQuoteForm from "@/components/BikeQuoteForm";
 import { PARTNER_INSURERS, SITE_INFO, withBasePath } from "@/lib/constants";
+import { buildPageMetadata } from "@/lib/seo";
 import { ShieldCheck, CheckCircle2, Phone } from "lucide-react";
 
-export const metadata: Metadata = {
+export const metadata: Metadata = buildPageMetadata({
   title: "오토바이보험 비교견적신청",
   description:
     "실시간으로 오토바이보험 5개 제휴 보험사(현대, DB, KB, 삼성, 메리츠) 보험료를 비교해보고 저렴하게 가입하세요. 대표번호 1599-0524",
-};
+  pathname: "/quote/bike/",
+});
 
 const SAMPLE_COMPARISON = [
   { company: "A사", diff1000: "← 최저가", diffInfinite: "← 최저가", highlight: true },

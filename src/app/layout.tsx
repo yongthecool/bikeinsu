@@ -5,6 +5,11 @@ import Header from "@/components/Header";
 import Footer from "@/components/Footer";
 import FloatingKakao from "@/components/FloatingKakao";
 import { SITE_INFO } from "@/lib/constants";
+import {
+  CANONICAL_ORIGIN,
+  OG_IMAGE_URL,
+  SITE_DISPLAY_NAME,
+} from "@/lib/seo";
 
 const notoSansKr = Noto_Sans_KR({
   variable: "--font-noto-sans-kr",
@@ -13,17 +18,18 @@ const notoSansKr = Noto_Sans_KR({
   display: "swap",
 });
 
-const siteUrl = process.env.NEXT_PUBLIC_SITE_URL || SITE_INFO.domain;
+const siteUrl = CANONICAL_ORIGIN;
 
 export const metadata: Metadata = {
   metadataBase: new URL(siteUrl),
   title: {
-    default: "오토바이보험넷 | 실시간 오토바이보험 비교견적 (1599-0524)",
-    template: "%s | 오토바이보험넷",
+    default: "오토바이보험비교견적 | 오토바이보험넷 (1599-0524)",
+    template: "%s | 오토바이보험비교견적 오토바이보험넷",
   },
   description:
-    "오토바이보험넷 - 현대해상, DB손해보험, KB손해보험, 삼성화재, 메리츠화재 오토바이보험 실시간 비교견적, 번호확정요청, 미가입과태료계산기, 자동차보험 비교견적 안내. 대표전화 1599-0524",
+    "오토바이보험비교견적 오토바이보험넷 - 현대해상, DB손해보험, KB손해보험, 삼성화재, 메리츠화재 오토바이보험 실시간 비교견적, 번호확정요청, 미가입과태료계산기, 자동차보험 비교견적 안내. 대표전화 1599-0524",
   keywords: [
+    "오토바이보험비교견적",
     "오토바이보험",
     "오토바이보험 비교견적",
     "이륜차보험",
@@ -35,17 +41,29 @@ export const metadata: Metadata = {
     "유상운송 보험",
     "자동차보험 비교견적",
   ],
-  alternates: {
-    canonical: siteUrl,
-  },
   openGraph: {
     type: "website",
     locale: "ko_KR",
-    siteName: SITE_INFO.name,
-    title: "오토바이보험넷 | 실시간 오토바이보험 비교견적 (1599-0524)",
+    siteName: SITE_DISPLAY_NAME,
+    title: "오토바이보험비교견적 | 오토바이보험넷 (1599-0524)",
     description:
       "현대·DB·KB·삼성·메리츠 5대 손해보험사 오토바이보험 실시간 비교견적 서비스. 빠르고 간편하게 비교하세요.",
-    url: siteUrl,
+    url: `${siteUrl}/`,
+    images: [
+      {
+        url: OG_IMAGE_URL,
+        width: 1200,
+        height: 630,
+        alt: "오토바이보험비교견적 오토바이보험넷 (1599-0524)",
+      },
+    ],
+  },
+  twitter: {
+    card: "summary_large_image",
+    title: "오토바이보험비교견적 | 오토바이보험넷 (1599-0524)",
+    description:
+      "현대·DB·KB·삼성·메리츠 5대 손해보험사 오토바이보험 실시간 비교견적 서비스.",
+    images: [OG_IMAGE_URL],
   },
   robots: {
     index: true,
@@ -68,21 +86,39 @@ export const metadata: Metadata = {
 
 const jsonLd = {
   "@context": "https://schema.org",
-  "@type": "InsuranceAgency",
-  name: SITE_INFO.name,
-  legalName: SITE_INFO.fullName,
-  url: siteUrl,
-  telephone: SITE_INFO.phone,
-  email: SITE_INFO.email,
-  address: {
-    "@type": "PostalAddress",
-    streetAddress: SITE_INFO.address,
-    addressLocality: "강남구",
-    addressRegion: "서울특별시",
-    addressCountry: "KR",
-  },
-  description:
-    "현대해상, DB손해보험, KB손해보험, 삼성화재, 메리츠화재 오토바이보험 및 자동차보험 실시간 비교견적 전문 대리점",
+  "@graph": [
+    {
+      "@type": "WebSite",
+      "@id": `${siteUrl}/#website`,
+      name: SITE_DISPLAY_NAME,
+      alternateName: [SITE_INFO.name, "오토바이보험비교견적", "bikeinsu.net"],
+      url: `${siteUrl}/`,
+      inLanguage: "ko-KR",
+      description:
+        "현대해상, DB손해보험, KB손해보험, 삼성화재, 메리츠화재 5대 손해보험사 오토바이보험 실시간 비교견적 서비스",
+    },
+    {
+      "@type": "InsuranceAgency",
+      "@id": `${siteUrl}/#organization`,
+      name: SITE_DISPLAY_NAME,
+      alternateName: SITE_INFO.name,
+      legalName: SITE_INFO.fullName,
+      url: `${siteUrl}/`,
+      logo: OG_IMAGE_URL,
+      image: OG_IMAGE_URL,
+      telephone: SITE_INFO.phone,
+      email: SITE_INFO.email,
+      address: {
+        "@type": "PostalAddress",
+        streetAddress: SITE_INFO.address,
+        addressLocality: "강남구",
+        addressRegion: "서울특별시",
+        addressCountry: "KR",
+      },
+      description:
+        "현대해상, DB손해보험, KB손해보험, 삼성화재, 메리츠화재 오토바이보험 및 자동차보험 실시간 비교견적 전문 대리점",
+    },
+  ],
 };
 
 export default function RootLayout({

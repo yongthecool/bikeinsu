@@ -1,13 +1,15 @@
 import type { Metadata } from "next";
 import CarQuoteForm from "@/components/CarQuoteForm";
 import { SITE_INFO } from "@/lib/constants";
+import { buildPageMetadata } from "@/lib/seo";
 import { Car, Phone, TrendingDown } from "lucide-react";
 
-export const metadata: Metadata = {
+export const metadata: Metadata = buildPageMetadata({
   title: "자동차보험 비교견적신청",
   description:
     "9개 보험사 자동차보험 비교견적신청. 오프라인·다이렉트 보험료를 한눈에 비교하여 최적의 자동차보험사로 안내해 드립니다. 1599-0524",
-};
+  pathname: "/quote/car/",
+});
 
 const OFFLINE_DATA = [
   { name: "A화재", price: 396260 },

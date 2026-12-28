@@ -4,8 +4,9 @@ import { notFound } from "next/navigation";
 import { getStaticPostById, getStaticPosts } from "@/lib/gas-client";
 import AdminAnswerBox from "@/components/AdminAnswerBox";
 import AdminDeletePostButton from "@/components/AdminDeletePostButton";
-import PostContent, { stripHtmlForMeta } from "@/components/PostContent";
+import PostContent from "@/components/PostContent";
 import PostDateText from "@/components/PostDateText";
+import { buildPostJsonLd, buildPostMetadata } from "@/lib/seo";
 import { ArrowLeft, Calendar, Eye, User, MessageSquareCheck } from "lucide-react";
 
 export function generateStaticParams() {
@@ -21,10 +22,7 @@ export async function generateMetadata({
   const post = getStaticPostById(Number(id), "QNA");
   if (!post) return { title: "질문과답변" };
 
-  return {
-    title: `${post.title} - 질문과답변`,
-    description: stripHtmlForMeta(post.content, 150),
-  };
+  return buildPostMetadata(post, { folder: "qna", boardName: "질문과답변" });
 }
 
 export default async function QnaDetailPage({
@@ -36,8 +34,14 @@ export default async function QnaDetailPage({
   const post = getStaticPostById(Number(id), "QNA");
   if (!post || post.boardType !== "QNA") notFound();
 
+  const jsonLd = buildPostJsonLd(post, { folder: "qna", boardName: "질문과답변" });
+
   return (
     <div className="space-y-5">
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
+      />
       <article className="bg-white rounded-2xl border border-slate-200 shadow-xs overflow-hidden">
         <div className="p-6 border-b border-slate-100 space-y-3">
           <div className="flex items-center gap-2">

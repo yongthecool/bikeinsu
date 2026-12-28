@@ -8,7 +8,7 @@ export default function sitemap(): MetadataRoute.Sitemap {
   const baseUrl = (process.env.NEXT_PUBLIC_SITE_URL || SITE_INFO.domain).replace(/\/$/, "");
 
   const staticRoutes: MetadataRoute.Sitemap = [
-    "",
+    "/",
     "/quote/bike/",
     "/plate-confirm/",
     "/quote/car/",
@@ -20,8 +20,8 @@ export default function sitemap(): MetadataRoute.Sitemap {
   ].map((path) => ({
     url: `${baseUrl}${path}`,
     lastModified: new Date(),
-    changeFrequency: path === "" ? "daily" : "weekly",
-    priority: path === "" ? 1.0 : 0.85,
+    changeFrequency: path === "/" ? "daily" : "weekly",
+    priority: path === "/" ? 1.0 : 0.85,
   }));
 
   const postRoutes: MetadataRoute.Sitemap = getStaticPosts().map((post) => {
