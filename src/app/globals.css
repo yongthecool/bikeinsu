@@ -73,4 +73,7 @@ body {
 .post-html-content img {
   max-width: 100%;
   height: auto;
+  border-radius: 0.5rem;
+  margin: 0.75rem 0;
+  display: block;
 }
