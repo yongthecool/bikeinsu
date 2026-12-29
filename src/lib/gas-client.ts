@@ -469,3 +469,93 @@ export async function adminDeleteQuote(
   });
 }
 
+export interface VisitLogRecord {
+  id: number | string;
+  visitedAt: string;
+  createdAtIso: string;
+  path: string;
+  pageTitle: string;
+  referrer: string;
+  referrerHost: string;
+  userAgent: string;
+  deviceType: string;
+  ipMasked: string;
+  ipMode: string;
+  isBot: string; // "Y" | "N"
+  botName: string;
+}
+
+export async function recordVisitLog(visit: {
+  path: string;
+  pageTitle: string;
+  referrer: string;
+  referrerHost: string;
+  userAgent: string;
+  deviceType: string;
+  ipMasked: string;
+  ipMode: "mask" | "hash";
+  isBot: boolean;
+  botName: string;
+}): Promise<void> {
+  const url = getGasUrl();
+  if (!url) return;
+  try {
+    await fetch(url, {
+      method: "POST",
+      headers: { "Content-Type": "text/plain;charset=utf-8" },
+      body: JSON.stringify({ action: "logVisit", visit }),
+      redirect: "follow",
+      keepalive: true,
+    });
+  } catch {
+    // 방문 로그 전송 실패는 사이트 이용에 영향 주지 않음
+  }
+}
+
+export async function adminFetchVisitLogs(auth: AdminAuth, limit = 500): Promise<{
+  retentionDays: number;
+  totalStored: number;
+  logs: VisitLogRecord[];
+}> {
+  const data = await gasPost<{
+    ok?: boolean;
+    retentionDays?: number;
+    totalStored?: number;
+    logs?: VisitLogRecord[];
+    error?: string;
+  }>({
+    action: "adminGetVisitLogs",
+    limit,
+    auth,
+  });
+  if (!data.ok) throw new Error(data.error || "방문자 로그 조회 실패");
+  return {
+    retentionDays: Number(data.retentionDays || 30),
+    totalStored: Number(data.totalStored || 0),
+    logs: Array.isArray(data.logs) ? data.logs : [],
+  };
+}
+
+export async function adminUpdateVisitRetention(
+  retentionDays: number,
+  auth: AdminAuth
+): Promise<{ retentionDays: number; pruned: number; totalStored: number }> {
+  const data = await gasPost<{
+    ok?: boolean;
+    retentionDays?: number;
+    pruned?: number;
+    totalStored?: number;
+    error?: string;
+  }>({
+    action: "adminUpdateVisitRetention",
+    retentionDays,
+    auth,
+  });
+  if (!data.ok) throw new Error(data.error || "보관 기간 설정 실패");
+  return {
+    retentionDays: Number(data.retentionDays || retentionDays),
+    pruned: Number(data.pruned || 0),
+    totalStored: Number(data.totalStored || 0),
+  };
+}
+

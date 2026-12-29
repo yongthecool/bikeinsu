@@ -16,8 +16,9 @@ import {
   verifyAdminLogin,
   answerBoardPost,
 } from "@/lib/gas-client";
-import { ShieldCheck, LogOut, Trash2, Plus, RefreshCw, MessageSquareReply, Calculator, Pencil, X } from "lucide-react";
+import { ShieldCheck, LogOut, Trash2, Plus, RefreshCw, MessageSquareReply, Calculator, Pencil, X, Activity } from "lucide-react";
 import AdminRateCalculator from "@/components/AdminRateCalculator";
+import AdminVisitLogs from "@/components/AdminVisitLogs";
 import RichPostEditor from "@/components/RichPostEditor";
 import { RateLookupInput } from "@/lib/rates";
 
@@ -28,7 +29,7 @@ export default function AdminPage() {
   const [loginPw, setLoginPw] = useState("");
   const [loginError, setLoginError] = useState("");
 
-  const [activeTab, setActiveTab] = useState<"bike" | "car" | "posts" | "calc">("bike");
+  const [activeTab, setActiveTab] = useState<"bike" | "car" | "posts" | "calc" | "visits">("bike");
   const [calcInput, setCalcInput] = useState<Partial<RateLookupInput> | null>(null);
   const [calcCustomerLabel, setCalcCustomerLabel] = useState("");
   const [bikeQuotes, setBikeQuotes] = useState<Array<Record<string, string | number>>>([]);
@@ -353,6 +354,18 @@ export default function AdminPage() {
         >
           <Calculator className="w-4 h-4" />
           보험료 산출 (실명 비교)
+        </button>
+        <button
+          type="button"
+          onClick={() => setActiveTab("visits")}
+          className={`inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl text-sm font-extrabold cursor-pointer ${
+            activeTab === "visits"
+              ? "bg-[#001C54] text-white"
+              : "bg-white border border-slate-200 text-slate-700 hover:border-[#00388C]"
+          }`}
+        >
+          <Activity className="w-4 h-4" />
+          방문자 로그
         </button>
       </div>
 
@@ -738,6 +751,7 @@ export default function AdminPage() {
           }}
         />
       )}
+      {activeTab === "visits" && <AdminVisitLogs auth={auth} />}
     </div>
   );
 }

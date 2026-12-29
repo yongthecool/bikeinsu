@@ -17,6 +17,8 @@ const MAIL_TO = "5990524@naver.com";
 const ADMIN_ID = "admin";
 const ADMIN_PASSWORD = "bikeinsu2026!"; // 필요 시 원하는 비밀번호로 변경하세요
 const MAX_QUOTES_RETAINED = 100;
+const DEFAULT_VISIT_LOG_RETENTION_DAYS = 30;
+const MAX_VISIT_LOGS_RETAINED = 3000;
 const GITHUB_REPO = "yongthecool/bikeinsu";
 
 /**
@@ -76,8 +78,52 @@ function getOrCreateSpreadsheet() {
     "id", "boardType", "title", "content", "authorName", "views",
     "answer", "answeredAt", "createdAt"
   ]);
+  ensureSheet(ss, "visit_logs", [
+    "id", "visitedAt", "createdAtIso", "path", "pageTitle",
+    "referrer", "referrerHost", "userAgent", "deviceType",
+    "ipMasked", "ipMode", "isBot", "botName"
+  ]);
 
   return ss;
+}
+
+function getVisitRetentionDays() {
+  const props = PropertiesService.getScriptProperties();
+  const val = Number(props.getProperty("VISIT_LOG_RETENTION_DAYS"));
+  return val >= 1 && val <= 365 ? val : DEFAULT_VISIT_LOG_RETENTION_DAYS;
+}
+
+function pruneVisitLogs(sheet, retentionDays) {
+  const lastRow = sheet.getLastRow();
+  if (lastRow <= 1) return 0;
+
+  let deleted = 0;
+  const cutoffMs = Date.now() - retentionDays * 24 * 60 * 60 * 1000;
+  const values = sheet.getDataRange().getValues();
+  // 위쪽(오래된 행)부터 만료된 연속 행 개수 계산 후 일괄 삭제
+  let expiredPrefix = 0;
+  for (let i = 1; i < values.length; i++) {
+    const iso = String(values[i][2] || "");
+    const t = Date.parse(iso);
+    if (!isNaN(t) && t < cutoffMs) {
+      expiredPrefix++;
+    } else {
+      break;
+    }
+  }
+  if (expiredPrefix > 0) {
+    sheet.deleteRows(2, expiredPrefix);
+    deleted += expiredPrefix;
+  }
+
+  // 최대 건수 상한 유지
+  const remaining = sheet.getLastRow() - 1;
+  if (remaining > MAX_VISIT_LOGS_RETAINED) {
+    const over = remaining - MAX_VISIT_LOGS_RETAINED;
+    sheet.deleteRows(2, over);
+    deleted += over;
+  }
+  return deleted;
 }
 
 function ensureSheet(ss, name, headers) {
@@ -368,6 +414,64 @@ function doPost(e) {
         }
       }
       return jsonOut({ ok: false, error: "Not found" });
+    }
+
+    // 8-2. 방문자 로그 기록 (개인정보 비수집, 비식별 IP/봇 구분/보관기간 자동 정리)
+    if (action === "logVisit") {
+      const v = body.visit || {};
+      const sheet = ss.getSheetByName("visit_logs");
+      const id = Date.now();
+      const nowIso = new Date().toISOString();
+      sheet.appendRow([
+        id,
+        formatKstNow(),
+        nowIso,
+        String(v.path || "/").slice(0, 300),
+        String(v.pageTitle || "").slice(0, 200),
+        String(v.referrer || "").slice(0, 400),
+        String(v.referrerHost || "직접 유입").slice(0, 120),
+        String(v.userAgent || "").slice(0, 400),
+        String(v.deviceType || "Desktop").slice(0, 30),
+        String(v.ipMasked || "unknown").slice(0, 64),
+        String(v.ipMode || "mask").slice(0, 16),
+        v.isBot ? "Y" : "N",
+        String(v.botName || "").slice(0, 80),
+      ]);
+      // 10건마다 한 번씩 만료 로그 자동 정리 (성능 최적화)
+      if (sheet.getLastRow() % 10 === 0 || sheet.getLastRow() > MAX_VISIT_LOGS_RETAINED + 50) {
+        pruneVisitLogs(sheet, getVisitRetentionDays());
+      }
+      return jsonOut({ ok: true });
+    }
+
+    // 8-3. 관리자 방문자 로그 조회
+    if (action === "adminGetVisitLogs") {
+      if (!isAdminValid(body.auth)) return jsonOut({ ok: false, error: "Unauthorized" });
+      const sheet = ss.getSheetByName("visit_logs");
+      const retentionDays = getVisitRetentionDays();
+      const limit = Math.min(Number(body.limit) || 500, 1000);
+      const rows = sheetToObjects(sheet).reverse().slice(0, limit);
+      return jsonOut({
+        ok: true,
+        retentionDays: retentionDays,
+        totalStored: Math.max(0, sheet.getLastRow() - 1),
+        logs: rows,
+      });
+    }
+
+    // 8-4. 관리자 방문자 로그 보관 기간 변경 및 만료 로그 즉시 정리
+    if (action === "adminUpdateVisitRetention") {
+      if (!isAdminValid(body.auth)) return jsonOut({ ok: false, error: "Unauthorized" });
+      const days = Math.max(1, Math.min(365, Number(body.retentionDays) || DEFAULT_VISIT_LOG_RETENTION_DAYS));
+      PropertiesService.getScriptProperties().setProperty("VISIT_LOG_RETENTION_DAYS", String(days));
+      const sheet = ss.getSheetByName("visit_logs");
+      const pruned = pruneVisitLogs(sheet, days);
+      return jsonOut({
+        ok: true,
+        retentionDays: days,
+        pruned: pruned,
+        totalStored: Math.max(0, sheet.getLastRow() - 1),
+      });
     }
 
     // 9. 단순 메일 발송 하위호환

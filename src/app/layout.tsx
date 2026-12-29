@@ -4,6 +4,7 @@ import "./globals.css";
 import Header from "@/components/Header";
 import Footer from "@/components/Footer";
 import FloatingKakao from "@/components/FloatingKakao";
+import VisitTracker from "@/components/VisitTracker";
 import { SITE_INFO } from "@/lib/constants";
 import {
   CANONICAL_ORIGIN,
@@ -136,6 +137,7 @@ export default function RootLayout({
           dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
         />
         <Header />
+        <VisitTracker />
         <main className="flex-1">{children}</main>
         <Footer />
         <FloatingKakao />
