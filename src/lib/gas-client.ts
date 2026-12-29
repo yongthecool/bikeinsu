@@ -374,6 +374,39 @@ export async function deleteBoardPost(
   throw new Error(data.error || "삭제 중 오류가 발생했습니다.");
 }
 
+export async function updateBoardPost(
+  originalPost: PostRecord,
+  updated: {
+    boardType: "NOTICE" | "QNA" | "INFO";
+    title: string;
+    content: string;
+  },
+  auth: AdminAuth
+): Promise<PostRecord> {
+  // 기존 글(실시간 시트 글 또는 정적 이관 글) 제거/숨김 후 수정본을 최신 글로 등록
+  await deleteBoardPost(originalPost.id, auth, originalPost.boardType);
+  const created = await createBoardPost(
+    {
+      boardType: updated.boardType,
+      title: updated.title,
+      content: updated.content,
+      authorName: originalPost.authorName || "관리자",
+    },
+    auth
+  );
+  // Q&A 기존 답변이 있었다면 수정본에도 자동 보존
+  if (updated.boardType === "QNA" && originalPost.answer) {
+    try {
+      await answerBoardPost(created.id, originalPost.answer, auth);
+      created.answer = originalPost.answer;
+      created.answeredAt = originalPost.answeredAt;
+    } catch {
+      // ignore answer copy failure
+    }
+  }
+  return created;
+}
+
 export async function verifyAdminLogin(auth: AdminAuth): Promise<boolean> {
   if (!getGasUrl()) {
     return auth.id === "admin" && auth.password === "bikeinsu2026!";

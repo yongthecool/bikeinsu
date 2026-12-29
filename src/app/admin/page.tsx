@@ -9,13 +9,14 @@ import {
   adminUpdateQuoteStatus,
   createBoardPost,
   deleteBoardPost,
+  updateBoardPost,
   fetchBoardPosts,
   getStoredAdminAuth,
   setStoredAdminAuth,
   verifyAdminLogin,
   answerBoardPost,
 } from "@/lib/gas-client";
-import { ShieldCheck, LogOut, Trash2, Plus, RefreshCw, MessageSquareReply, Calculator } from "lucide-react";
+import { ShieldCheck, LogOut, Trash2, Plus, RefreshCw, MessageSquareReply, Calculator, Pencil, X } from "lucide-react";
 import AdminRateCalculator from "@/components/AdminRateCalculator";
 import RichPostEditor from "@/components/RichPostEditor";
 import { RateLookupInput } from "@/lib/rates";
@@ -36,9 +37,11 @@ export default function AdminPage() {
   const [posts, setPosts] = useState<PostRecord[]>([]);
   const [loading, setLoading] = useState(false);
 
-  const [newBoardType, setNewBoardType] = useState<"NOTICE" | "INFO">("NOTICE");
+  const [newBoardType, setNewBoardType] = useState<"NOTICE" | "INFO" | "QNA">("NOTICE");
   const [newTitle, setNewTitle] = useState("");
   const [newContent, setNewContent] = useState("");
+  const [editingPost, setEditingPost] = useState<PostRecord | null>(null);
+  const [savingPost, setSavingPost] = useState(false);
   const [postMsg, setPostMsg] = useState("");
 
   const [answeringId, setAnsweringId] = useState<number | null>(null);
@@ -117,6 +120,25 @@ export default function AdminPage() {
     }
   };
 
+  const handleStartEditPost = (post: PostRecord) => {
+    setEditingPost(post);
+    setNewBoardType(post.boardType);
+    setNewTitle(post.title);
+    setNewContent(post.content);
+    setPostMsg("");
+    if (typeof window !== "undefined") {
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    }
+  };
+
+  const handleCancelEditPost = () => {
+    setEditingPost(null);
+    setNewBoardType(boardFilter === "INFO" ? "INFO" : "NOTICE");
+    setNewTitle("");
+    setNewContent("");
+    setPostMsg("");
+  };
+
   const handleCreatePost = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!auth) return;
@@ -130,23 +152,42 @@ export default function AdminPage() {
       setPostMsg("본문 용량이 Google Sheets 저장 한도를 초과했습니다. 이미지 수를 줄여 주세요.");
       return;
     }
+    setSavingPost(true);
     try {
-      await createBoardPost(
-        {
-          boardType: newBoardType,
-          title: newTitle.trim(),
-          content: cleanedContent,
-          authorName: "관리자",
-        },
-        auth
-      );
-      setNewTitle("");
-      setNewContent("");
-      setPostMsg("게시글이 정상 등록되었습니다.");
+      if (editingPost) {
+        await updateBoardPost(
+          editingPost,
+          {
+            boardType: newBoardType,
+            title: newTitle.trim(),
+            content: cleanedContent,
+          },
+          auth
+        );
+        setEditingPost(null);
+        setNewTitle("");
+        setNewContent("");
+        setPostMsg("게시글이 정상 수정되었습니다.");
+      } else {
+        await createBoardPost(
+          {
+            boardType: newBoardType,
+            title: newTitle.trim(),
+            content: cleanedContent,
+            authorName: "관리자",
+          },
+          auth
+        );
+        setNewTitle("");
+        setNewContent("");
+        setPostMsg("게시글이 정상 등록되었습니다.");
+      }
       setBoardFilter(newBoardType);
       fetchDashboardData(auth);
     } catch (err) {
-      setPostMsg(err instanceof Error ? err.message : "등록 실패");
+      setPostMsg(err instanceof Error ? err.message : "저장 실패");
+    } finally {
+      setSavingPost(false);
     }
   };
 
@@ -476,12 +517,34 @@ export default function AdminPage() {
       )}
 
       {activeTab === "posts" && (
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
-          <div className="lg:col-span-5 bg-white rounded-2xl border border-slate-200 p-5 space-y-4 h-fit">
-            <h2 className="text-base font-extrabold text-[#001C54] flex items-center gap-1.5">
-              <Plus className="w-4 h-4 text-[#00388C]" />
-              공지사항 / 오토바이보험정보 글 작성
-            </h2>
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
+          {/* 좌측 75%(9/12): 넓은 에디터 영역 */}
+          <div className="lg:col-span-9 bg-white rounded-2xl border border-slate-200 p-5 sm:p-6 space-y-4">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <h2 className="text-base sm:text-lg font-extrabold text-[#001C54] flex items-center gap-1.5">
+                {editingPost ? (
+                  <>
+                    <Pencil className="w-4 h-4 text-[#EB3300]" />
+                    기존 게시글 수정 중
+                  </>
+                ) : (
+                  <>
+                    <Plus className="w-4 h-4 text-[#00388C]" />
+                    공지사항 / 오토바이보험정보 글 작성
+                  </>
+                )}
+              </h2>
+              {editingPost && (
+                <button
+                  type="button"
+                  onClick={handleCancelEditPost}
+                  className="inline-flex items-center gap-1 px-3 py-1 rounded-lg border border-slate-300 text-xs font-bold text-slate-600 hover:bg-slate-50 cursor-pointer"
+                >
+                  <X className="w-3.5 h-3.5" />
+                  수정 취소
+                </button>
+              )}
+            </div>
 
             {postMsg && (
               <div className="rounded-lg bg-emerald-50 border border-emerald-200 px-3 py-2 text-xs font-bold text-emerald-700">
@@ -489,87 +552,124 @@ export default function AdminPage() {
               </div>
             )}
 
-            <form onSubmit={handleCreatePost} className="space-y-3">
-              <div>
-                <label className="block text-xs font-bold text-slate-700 mb-1">게시판 선택</label>
-                <select
-                  value={newBoardType}
-                  onChange={(e) => setNewBoardType(e.target.value as "NOTICE" | "INFO")}
-                  className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm font-semibold"
-                >
-                  <option value="NOTICE">공지사항</option>
-                  <option value="INFO">오토바이보험정보</option>
-                </select>
-              </div>
-              <div>
-                <label className="block text-xs font-bold text-slate-700 mb-1">제목</label>
-                <input
-                  type="text"
-                  value={newTitle}
-                  onChange={(e) => setNewTitle(e.target.value)}
-                  placeholder="게시글 제목을 입력하세요"
-                  className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm outline-none focus:border-[#00388C]"
-                  required
-                />
+            <form onSubmit={handleCreatePost} className="space-y-4">
+              <div className="grid grid-cols-1 sm:grid-cols-12 gap-3">
+                <div className="sm:col-span-3">
+                  <label className="block text-xs font-bold text-slate-700 mb-1">게시판 선택</label>
+                  <select
+                    value={newBoardType}
+                    onChange={(e) => setNewBoardType(e.target.value as "NOTICE" | "INFO" | "QNA")}
+                    className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm font-semibold"
+                  >
+                    <option value="NOTICE">공지사항</option>
+                    <option value="INFO">오토바이보험정보</option>
+                    {editingPost && <option value="QNA">질문과답변</option>}
+                  </select>
+                </div>
+                <div className="sm:col-span-9">
+                  <label className="block text-xs font-bold text-slate-700 mb-1">제목</label>
+                  <input
+                    type="text"
+                    value={newTitle}
+                    onChange={(e) => setNewTitle(e.target.value)}
+                    placeholder="게시글 제목을 입력하세요"
+                    className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm outline-none focus:border-[#00388C]"
+                    required
+                  />
+                </div>
               </div>
               <RichPostEditor value={newContent} onChange={setNewContent} />
-              <button
-                type="submit"
-                className="w-full py-2.5 rounded-xl bg-[#001C54] hover:bg-[#00388C] text-white text-sm font-extrabold cursor-pointer"
-              >
-                게시글 등록
-              </button>
+              <div className="flex items-center justify-end gap-2 pt-1">
+                {editingPost && (
+                  <button
+                    type="button"
+                    onClick={handleCancelEditPost}
+                    className="px-5 py-2.5 rounded-xl border border-slate-300 bg-white hover:bg-slate-50 text-slate-700 text-sm font-bold cursor-pointer"
+                  >
+                    취소
+                  </button>
+                )}
+                <button
+                  type="submit"
+                  disabled={savingPost}
+                  className="px-8 py-2.5 rounded-xl bg-[#001C54] hover:bg-[#00388C] text-white text-sm font-extrabold cursor-pointer disabled:opacity-60"
+                >
+                  {savingPost
+                    ? "저장 중..."
+                    : editingPost
+                      ? "수정 내용 저장"
+                      : "게시글 등록"}
+                </button>
+              </div>
             </form>
           </div>
 
-          <div className="lg:col-span-7 bg-white rounded-2xl border border-slate-200 p-5 space-y-4">
-            <div className="flex flex-wrap items-center justify-between gap-2">
-              <div className="flex gap-1.5">
+          {/* 우측 25%(3/12): 게시글 목록 (수정·답변·삭제) */}
+          <div className="lg:col-span-3 bg-white rounded-2xl border border-slate-200 p-4 space-y-3">
+            <div className="space-y-2">
+              <div className="flex flex-wrap gap-1">
                 {(["QNA", "NOTICE", "INFO"] as const).map((type) => (
                   <button
                     key={type}
                     type="button"
                     onClick={() => setBoardFilter(type)}
-                    className={`px-3 py-1.5 rounded-lg text-xs font-bold cursor-pointer ${
+                    className={`px-2.5 py-1.5 rounded-lg text-[11px] font-bold cursor-pointer ${
                       boardFilter === type
                         ? "bg-[#001C54] text-white"
                         : "bg-slate-100 text-slate-600 hover:bg-slate-200"
                     }`}
                   >
-                    {type === "QNA" ? "질문과답변" : type === "NOTICE" ? "공지사항" : "오토바이보험정보"}
+                    {type === "QNA" ? "Q&A" : type === "NOTICE" ? "공지" : "보험정보"}
                   </button>
                 ))}
               </div>
-              <span className="text-xs text-slate-500">총 {posts.length}건</span>
+              <div className="text-[11px] text-slate-500">총 {posts.length}건 · 클릭하여 수정</div>
             </div>
 
-            <div className="divide-y divide-slate-100">
+            <div className="divide-y divide-slate-100 max-h-[680px] overflow-y-auto pr-1">
               {posts.map((post) => (
-                <div key={post.id} className="py-3 space-y-2">
-                  <div className="flex items-center justify-between gap-3">
-                    <div className="min-w-0">
-                      <div className="flex items-center gap-2">
+                <div
+                  key={post.id}
+                  className={`py-2.5 space-y-1.5 ${
+                    editingPost?.id === post.id ? "bg-[#F0F4FA] -mx-2 px-2 rounded-lg" : ""
+                  }`}
+                >
+                  <div className="flex items-start justify-between gap-2">
+                    <div className="min-w-0 flex-1">
+                      <div className="flex items-center gap-1.5">
                         {post.boardType === "QNA" && (
                           <span
-                            className={`px-2 py-0.5 rounded text-[10px] font-bold ${
+                            className={`shrink-0 px-1.5 py-0.5 rounded text-[10px] font-bold ${
                               post.answer
                                 ? "bg-[#E6EEFB] text-[#00388C]"
                                 : "bg-[#FFF1ED] text-[#EB3300]"
                             }`}
                           >
-                            {post.answer ? "답변완료" : "미답변"}
+                            {post.answer ? "완료" : "대기"}
                           </span>
                         )}
-                        <span className="text-sm font-bold text-slate-800 truncate">
+                        <button
+                          type="button"
+                          onClick={() => handleStartEditPost(post)}
+                          className="text-left text-xs font-bold text-slate-800 hover:text-[#00388C] line-clamp-2 cursor-pointer"
+                        >
                           {post.title}
-                        </span>
+                        </button>
                       </div>
-                      <div className="text-xs text-slate-400 mt-0.5">
+                      <div className="text-[11px] text-slate-400 mt-0.5">
                         {post.authorName} · {post.createdAt.slice(0, 10)}
                       </div>
                     </div>
 
-                    <div className="flex items-center gap-2 shrink-0">
+                    <div className="flex items-center gap-0.5 shrink-0">
+                      <button
+                        type="button"
+                        onClick={() => handleStartEditPost(post)}
+                        title="수정"
+                        className="p-1 text-[#00388C] hover:bg-[#E6EEFB] rounded cursor-pointer"
+                      >
+                        <Pencil className="w-3.5 h-3.5" />
+                      </button>
                       {post.boardType === "QNA" && (
                         <button
                           type="button"
@@ -577,18 +677,19 @@ export default function AdminPage() {
                             setAnsweringId(answeringId === post.id ? null : post.id);
                             setAnswerText(post.answer || "");
                           }}
-                          className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-[#F0F4FA] text-[#00388C] text-xs font-bold hover:bg-blue-100 cursor-pointer"
+                          title="답변"
+                          className="p-1 text-slate-600 hover:bg-slate-100 rounded cursor-pointer"
                         >
                           <MessageSquareReply className="w-3.5 h-3.5" />
-                          답변
                         </button>
                       )}
                       <button
                         type="button"
                         onClick={() => handleDeletePost(post)}
-                        className="p-1.5 text-rose-500 hover:text-rose-700 cursor-pointer"
+                        title="삭제"
+                        className="p-1 text-rose-500 hover:bg-rose-50 rounded cursor-pointer"
                       >
-                        <Trash2 className="w-4 h-4" />
+                        <Trash2 className="w-3.5 h-3.5" />
                       </button>
                     </div>
                   </div>

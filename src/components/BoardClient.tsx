@@ -21,6 +21,7 @@ import {
   Trash2,
   Calendar,
   User,
+  ArrowLeft,
 } from "lucide-react";
 import PostContent from "@/components/PostContent";
 
@@ -78,7 +79,20 @@ export default function BoardClient({
 
   useEffect(() => {
     setIsAdmin(Boolean(getStoredAdminAuth()));
-    fetchBoardPosts(boardType).then((merged) => setPosts(merged));
+    fetchBoardPosts(boardType).then((merged) => {
+      setPosts(merged);
+      if (typeof window !== "undefined") {
+        const params = new URLSearchParams(window.location.search);
+        const postIdParam = Number(params.get("postId"));
+        if (postIdParam) {
+          const found = merged.find((p) => p.id === postIdParam);
+          if (found) {
+            setSelectedLivePost(found);
+            setAnswerDraft(found.answer || "");
+          }
+        }
+      }
+    });
   }, [boardType]);
 
   const filteredPosts = useMemo(() => {
@@ -175,6 +189,129 @@ export default function BoardClient({
       alert(err instanceof Error ? err.message : "삭제 실패");
     }
   };
+
+  const handleCloseLivePost = () => {
+    setSelectedLivePost(null);
+    if (typeof window !== "undefined" && window.location.search.includes("postId=")) {
+      const url = new URL(window.location.href);
+      url.searchParams.delete("postId");
+      window.history.replaceState({}, "", url.pathname + url.search);
+    }
+  };
+
+  if (selectedLivePost) {
+    const boardLabel =
+      boardType === "NOTICE"
+        ? "공지사항"
+        : boardType === "INFO"
+          ? "오토바이보험정보"
+          : "질문과답변";
+
+    return (
+      <div className="space-y-5">
+        <article className="bg-white rounded-2xl border border-slate-200 shadow-xs overflow-hidden">
+          <div className="p-6 border-b border-slate-100 space-y-3">
+            <div className="flex items-center gap-2">
+              {isQna ? (
+                <span
+                  className={`px-2.5 py-0.5 rounded-md text-xs font-bold ${
+                    selectedLivePost.answer
+                      ? "bg-[#E6EEFB] text-[#00388C]"
+                      : "bg-slate-100 text-slate-600"
+                  }`}
+                >
+                  {selectedLivePost.answer ? "답변완료" : "답변대기"}
+                </span>
+              ) : (
+                <span className="inline-block px-2.5 py-0.5 rounded-md bg-[#E6EEFB] text-[#00388C] text-xs font-bold">
+                  {boardLabel}
+                </span>
+              )}
+            </div>
+            <h1 className="text-xl sm:text-2xl font-extrabold text-[#001C54]">
+              {selectedLivePost.title}
+            </h1>
+            <div className="flex flex-wrap items-center gap-4 text-xs text-slate-500">
+              <span className="inline-flex items-center gap-1">
+                <User className="w-3.5 h-3.5" /> {selectedLivePost.authorName}
+              </span>
+              <span className="inline-flex items-center gap-1">
+                <Calendar className="w-3.5 h-3.5" />{" "}
+                {formatDisplayDate(selectedLivePost.createdAt)}
+              </span>
+            </div>
+          </div>
+
+          <div className="p-6 min-h-[200px]">
+            <PostContent content={selectedLivePost.content} />
+          </div>
+
+          {selectedLivePost.answer && (
+            <div className="mx-6 mb-6 rounded-2xl bg-[#F0F4FA] border border-[#00388C]/20 p-5 space-y-2.5">
+              <div className="flex items-center justify-between">
+                <div className="flex items-center gap-2 text-sm font-extrabold text-[#00388C]">
+                  <MessageSquareCheck className="w-5 h-5" />
+                  오토바이보험넷 관리자 답변
+                </div>
+                {selectedLivePost.answeredAt && (
+                  <span className="text-xs text-slate-500">
+                    {formatDisplayDate(selectedLivePost.answeredAt)}
+                  </span>
+                )}
+              </div>
+              <div className="text-sm text-slate-800 leading-relaxed whitespace-pre-wrap">
+                {selectedLivePost.answer}
+              </div>
+            </div>
+          )}
+        </article>
+
+        {isAdmin && isQna && (
+          <form
+            onSubmit={handleSaveAnswer}
+            className="rounded-2xl bg-slate-900 text-white p-5 space-y-3"
+          >
+            <div className="text-xs font-bold text-slate-300">관리자 답변 작성 / 수정</div>
+            <textarea
+              rows={4}
+              value={answerDraft}
+              onChange={(e) => setAnswerDraft(e.target.value)}
+              placeholder="답변 내용을 입력하세요."
+              className="w-full rounded-lg bg-slate-800 border border-slate-700 px-3 py-2 text-sm text-white outline-none"
+            />
+            <div className="flex justify-end">
+              <button
+                type="submit"
+                disabled={savingAnswer}
+                className="px-4 py-2 rounded-lg bg-[#00388C] hover:bg-blue-700 text-white text-xs font-bold cursor-pointer"
+              >
+                {savingAnswer ? "저장 중..." : "답변 저장"}
+              </button>
+            </div>
+          </form>
+        )}
+
+        <div className="flex justify-between items-center">
+          <button
+            type="button"
+            onClick={handleCloseLivePost}
+            className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-white border border-slate-200 text-sm font-bold text-slate-700 hover:border-[#00388C] hover:text-[#00388C] cursor-pointer"
+          >
+            <ArrowLeft className="w-4 h-4" /> 목록으로
+          </button>
+          {isAdmin && (
+            <button
+              type="button"
+              onClick={() => handleDeleteLivePost(selectedLivePost.id)}
+              className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-sm font-bold shadow-xs transition-colors cursor-pointer"
+            >
+              <Trash2 className="w-4 h-4" /> 게시글 삭제
+            </button>
+          )}
+        </div>
+      </div>
+    );
+  }
 
   return (
     <>
@@ -530,92 +667,6 @@ export default function BoardClient({
                 </button>
               </div>
             </form>
-          </div>
-        </div>
-      )}
-
-      {/* 실시간 등록 게시글 상세 모달 */}
-      {selectedLivePost && (
-        <div className="fixed inset-0 z-50 bg-black/50 flex items-center justify-center p-4">
-          <div className="bg-white rounded-2xl max-w-2xl w-full max-h-[85vh] overflow-y-auto shadow-2xl">
-            <div className="bg-[#001C54] px-6 py-4 text-white flex items-center justify-between sticky top-0">
-              <h3 className="font-extrabold text-base truncate pr-4">{selectedLivePost.title}</h3>
-              <button
-                type="button"
-                onClick={() => setSelectedLivePost(null)}
-                className="text-slate-300 hover:text-white shrink-0"
-              >
-                <X className="w-5 h-5" />
-              </button>
-            </div>
-
-            <div className="p-6 space-y-5">
-              <div className="flex items-center gap-4 text-xs text-slate-500 pb-3 border-b border-slate-100">
-                <span className="inline-flex items-center gap-1">
-                  <User className="w-3.5 h-3.5" /> {selectedLivePost.authorName}
-                </span>
-                <span className="inline-flex items-center gap-1">
-                  <Calendar className="w-3.5 h-3.5" /> {formatDisplayDate(selectedLivePost.createdAt)}
-                </span>
-              </div>
-
-              <div className="min-h-[100px]">
-                <PostContent content={selectedLivePost.content} />
-              </div>
-
-              {selectedLivePost.answer && (
-                <div className="rounded-xl bg-[#F0F4FA] border border-[#00388C]/20 p-4 space-y-2">
-                  <div className="flex items-center gap-1.5 text-sm font-extrabold text-[#00388C]">
-                    <MessageSquareCheck className="w-4 h-4" />
-                    오토바이보험넷 관리자 답변
-                  </div>
-                  <div className="text-sm text-slate-800 whitespace-pre-wrap leading-relaxed">
-                    {selectedLivePost.answer}
-                  </div>
-                </div>
-              )}
-
-              {isAdmin && isQna && (
-                <form onSubmit={handleSaveAnswer} className="rounded-xl bg-slate-900 text-white p-4 space-y-3">
-                  <div className="text-xs font-bold text-slate-300">관리자 답변 작성 / 수정</div>
-                  <textarea
-                    rows={4}
-                    value={answerDraft}
-                    onChange={(e) => setAnswerDraft(e.target.value)}
-                    placeholder="답변 내용을 입력하세요."
-                    className="w-full rounded-lg bg-slate-800 border border-slate-700 px-3 py-2 text-sm text-white outline-none"
-                  />
-                  <div className="flex justify-end">
-                    <button
-                      type="submit"
-                      disabled={savingAnswer}
-                      className="px-4 py-1.5 rounded-lg bg-[#00388C] hover:bg-blue-700 text-white text-xs font-bold cursor-pointer"
-                    >
-                      {savingAnswer ? "저장 중..." : "답변 저장"}
-                    </button>
-                  </div>
-                </form>
-              )}
-
-              <div className="flex justify-between items-center pt-2 border-t border-slate-100">
-                <button
-                  type="button"
-                  onClick={() => setSelectedLivePost(null)}
-                  className="px-4 py-2 rounded-lg border border-slate-300 text-xs font-bold text-slate-700"
-                >
-                  닫기
-                </button>
-                {isAdmin && (
-                  <button
-                    type="button"
-                    onClick={() => handleDeleteLivePost(selectedLivePost.id)}
-                    className="inline-flex items-center gap-1 px-4 py-2 rounded-lg bg-rose-600 hover:bg-rose-700 text-white text-xs font-bold cursor-pointer"
-                  >
-                    <Trash2 className="w-3.5 h-3.5" /> 게시글 삭제
-                  </button>
-                )}
-              </div>
-            </div>
           </div>
         </div>
       )}

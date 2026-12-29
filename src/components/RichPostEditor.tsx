@@ -282,13 +282,13 @@ export default function RichPostEditor({ value, onChange }: RichPostEditorProps)
           onPaste={handlePaste}
           onDrop={handleDrop}
           data-placeholder="여기에 내용을 입력하거나, 복사한 이미지를 Ctrl+V로 바로 붙여넣으세요."
-          className="post-html-content min-h-[240px] max-h-[460px] overflow-auto rounded-lg border border-slate-300 bg-white px-3 py-2.5 text-sm text-slate-800 outline-none focus:border-[#00388C] empty:before:content-[attr(data-placeholder)] empty:before:text-slate-400"
+          className="post-html-content min-h-[380px] max-h-[680px] overflow-auto rounded-lg border border-slate-300 bg-white px-4 py-3 text-sm text-slate-800 outline-none focus:border-[#00388C] empty:before:content-[attr(data-placeholder)] empty:before:text-slate-400"
         />
       )}
 
       {mode === "html" && (
         <textarea
-          rows={10}
+          rows={16}
           value={value}
           onChange={(e) => {
             lastSyncedHtml.current = e.target.value;
@@ -301,7 +301,7 @@ export default function RichPostEditor({ value, onChange }: RichPostEditorProps)
       )}
 
       {mode === "preview" && (
-        <div className="min-h-[240px] max-h-[460px] overflow-auto rounded-lg border border-slate-300 bg-slate-50/50 p-3 text-sm">
+        <div className="min-h-[380px] max-h-[680px] overflow-auto rounded-lg border border-slate-300 bg-slate-50/50 p-4 text-sm">
           {value.trim() ? (
             <PostContent content={value} />
           ) : (

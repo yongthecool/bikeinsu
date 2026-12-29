@@ -43,7 +43,9 @@ export default function HomeBoardSection({
 
   const getPostHref = (post: PostRecord, folder: "notice" | "qna" | "info") => {
     const isStatic = Boolean(getStaticPostById(post.id, post.boardType));
-    return isStatic ? `/support/${folder}/${post.id}` : `/support/${folder}`;
+    return isStatic
+      ? `/support/${folder}/${post.id}`
+      : `/support/${folder}?postId=${post.id}`;
   };
 
   return (
