@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { BIKE_FORM_OPTIONS } from "@/lib/constants";
 import { submitBikeQuote } from "@/lib/gas-client";
+import { trackQuoteSubmittedEvent } from "@/components/VisitTracker";
 import { BikeRateResult, lookupBikeRates } from "@/lib/rates";
 import QuoteResultModal from "@/components/QuoteResultModal";
 import { CheckCircle2, HelpCircle, Send, X } from "lucide-react";
@@ -121,6 +122,7 @@ export default function BikeQuoteForm({
       }
 
       setSubmittedSummary(created.summary || `${customerName}님 견적 요청이 접수되었습니다.`);
+      trackQuoteSubmittedEvent("BIKE");
       if (onSuccess) {
         onSuccess(created);
       }

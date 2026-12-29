@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { CheckCircle2, Send } from "lucide-react";
 import { submitCarQuote } from "@/lib/gas-client";
+import { trackQuoteSubmittedEvent } from "@/components/VisitTracker";
 
 export default function CarQuoteForm() {
   const [customerName, setCustomerName] = useState("");
@@ -46,6 +47,7 @@ export default function CarQuoteForm() {
         memo,
       });
       setDone(true);
+      trackQuoteSubmittedEvent("CAR");
       setCustomerName("");
       setPhone2("");
       setPhone3("");

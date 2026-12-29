@@ -150,3 +150,31 @@ export default function VisitTracker() {
   return null;
 }
 
+/**
+ * 상담신청 완료 시 개인정보 없이 익명 전환 이벤트만 방문자 로그에 기록합니다.
+ */
+export async function trackQuoteSubmittedEvent(quoteType: "BIKE" | "CAR"): Promise<void> {
+  try {
+    const ua = typeof navigator !== "undefined" ? navigator.userAgent || "" : "";
+    const ref = typeof document !== "undefined" ? document.referrer || "" : "";
+    const { isBot, botName } = detectBot(ua);
+    const deviceType = detectDevice(ua, isBot);
+    const ipMasked = await getAnonymizedIp();
+
+    await recordVisitLog({
+      path: quoteType === "BIKE" ? "__EVENT__:BIKE_QUOTE" : "__EVENT__:CAR_QUOTE",
+      pageTitle: quoteType === "BIKE" ? "오토바이 상담신청 완료" : "자동차 상담신청 완료",
+      referrer: ref,
+      referrerHost: parseReferrerHost(ref),
+      userAgent: ua,
+      deviceType,
+      ipMasked,
+      ipMode: IP_MODE,
+      isBot,
+      botName,
+    });
+  } catch {
+    // ignore tracking error
+  }
+}
+

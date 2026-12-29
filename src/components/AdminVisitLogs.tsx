@@ -9,9 +9,10 @@ import {
 } from "@/lib/gas-client";
 import {
   Activity,
+  ArrowUpDown,
   Bot,
+  CheckCircle2,
   Clock,
-  Globe,
   RefreshCw,
   Search,
   ShieldCheck,
@@ -20,6 +21,26 @@ import {
 
 interface AdminVisitLogsProps {
   auth: AdminAuth;
+}
+
+interface GroupedVisitorSession {
+  key: string;
+  kstDate: string;
+  firstTs: number;
+  lastTs: number;
+  firstKstTime: string;
+  lastKstTime: string;
+  isBot: boolean;
+  botName: string;
+  deviceType: string;
+  ipMasked: string;
+  userAgent: string;
+  referrerHost: string;
+  referrer: string;
+  pages: Array<{ path: string; title: string; time: string }>;
+  pageCount: number;
+  quoteTypes: string[]; // 예: ["오토바이"], ["자동차"]
+  hasQuote: boolean;
 }
 
 const RETENTION_OPTIONS = [
@@ -31,13 +52,45 @@ const RETENTION_OPTIONS = [
   { value: 180, label: "180일" },
 ];
 
-function getKstTodayPrefix(): string {
-  return new Intl.DateTimeFormat("en-CA", {
-    timeZone: "Asia/Seoul",
-    year: "numeric",
-    month: "2-digit",
-    day: "2-digit",
-  }).format(new Date());
+const kstFullFormatter = new Intl.DateTimeFormat("sv-SE", {
+  timeZone: "Asia/Seoul",
+  year: "numeric",
+  month: "2-digit",
+  day: "2-digit",
+  hour: "2-digit",
+  minute: "2-digit",
+  second: "2-digit",
+  hour12: false,
+});
+
+const kstDateFormatter = new Intl.DateTimeFormat("en-CA", {
+  timeZone: "Asia/Seoul",
+  year: "numeric",
+  month: "2-digit",
+  day: "2-digit",
+});
+
+function parseRowTimestamp(row: VisitLogRecord): number {
+  const iso = String(row.createdAtIso || "").trim();
+  const t1 = Date.parse(iso);
+  if (!Number.isNaN(t1)) return t1;
+  const vis = String(row.visitedAt || "").trim();
+  const t2 = Date.parse(vis);
+  if (!Number.isNaN(t2)) return t2;
+  const idNum = Number(row.id);
+  return Number.isFinite(idNum) && idNum > 1000000000000 ? idNum : Date.now();
+}
+
+function formatKstDateTime(ts: number): string {
+  return kstFullFormatter.format(new Date(ts));
+}
+
+function formatKstDate(ts: number): string {
+  return kstDateFormatter.format(new Date(ts));
+}
+
+function isEventPath(path: string): boolean {
+  return String(path || "").startsWith("__EVENT__:");
 }
 
 export default function AdminVisitLogs({ auth }: AdminVisitLogsProps) {
@@ -49,16 +102,17 @@ export default function AdminVisitLogs({ auth }: AdminVisitLogsProps) {
   const [errorMsg, setErrorMsg] = useState("");
   const [statusMsg, setStatusMsg] = useState("");
 
-  const [botFilter, setBotFilter] = useState<"all" | "human" | "bot">("all");
+  const [filterType, setFilterType] = useState<"all" | "human" | "quote" | "bot">("all");
+  const [sortBy, setSortBy] = useState<"latest" | "quote_first" | "pages_desc">("latest");
   const [search, setSearch] = useState("");
   const [page, setPage] = useState(1);
-  const PAGE_SIZE = 25;
+  const PAGE_SIZE = 20;
 
   const loadLogs = useCallback(async () => {
     setLoading(true);
     setErrorMsg("");
     try {
-      const data = await adminFetchVisitLogs(auth, 500);
+      const data = await adminFetchVisitLogs(auth, 800);
       setLogs(data.logs);
       setRetentionDays(data.retentionDays);
       setTotalStored(data.totalStored);
@@ -96,80 +150,189 @@ export default function AdminVisitLogs({ auth }: AdminVisitLogsProps) {
     }
   };
 
-  const stats = useMemo(() => {
-    const todayStr = getKstTodayPrefix();
-    const sevenDaysAgo = Date.now() - 7 * 24 * 60 * 60 * 1000;
+  // 동일 방문자(같은 KST 날짜 + 같은 비식별 IP + 같은 User-Agent + 봇 여부)를 1개 행으로 통합
+  const sessions = useMemo<GroupedVisitorSession[]>(() => {
+    const ordered = [...logs]
+      .map((row) => ({ row, ts: parseRowTimestamp(row) }))
+      .sort((a, b) => a.ts - b.ts); // 오래된 순으로 순회해 방문 경로 순서 보존
 
-    let todayHuman = 0;
-    let todayBot = 0;
-    let weekHuman = 0;
-    let weekBot = 0;
-    let totalBot = 0;
+    const map = new Map<string, GroupedVisitorSession>();
 
-    for (const row of logs) {
+    for (const { row, ts } of ordered) {
+      const kstDate = formatKstDate(ts);
+      const kstFull = formatKstDateTime(ts);
+      const timeOnly = kstFull.slice(11, 19);
       const isBot = row.isBot === "Y";
-      if (isBot) totalBot++;
-      const isToday = String(row.visitedAt || "").startsWith(todayStr);
-      if (isToday) {
-        if (isBot) todayBot++;
-        else todayHuman++;
+      const ipMasked = String(row.ipMasked || "unknown");
+      const ua = String(row.userAgent || "");
+      const key = `${kstDate}|${ipMasked}|${ua}|${isBot ? "Y" : "N"}`;
+
+      let session = map.get(key);
+      if (!session) {
+        session = {
+          key,
+          kstDate,
+          firstTs: ts,
+          lastTs: ts,
+          firstKstTime: kstFull,
+          lastKstTime: kstFull,
+          isBot,
+          botName: String(row.botName || ""),
+          deviceType: String(row.deviceType || "Desktop"),
+          ipMasked,
+          userAgent: ua,
+          referrerHost: String(row.referrerHost || "직접 유입"),
+          referrer: String(row.referrer || ""),
+          pages: [],
+          pageCount: 0,
+          quoteTypes: [],
+          hasQuote: false,
+        };
+        map.set(key, session);
       }
-      const ts = Date.parse(row.createdAtIso || "");
-      if (!Number.isNaN(ts) && ts >= sevenDaysAgo) {
-        if (isBot) weekBot++;
-        else weekHuman++;
+
+      session.lastTs = Math.max(session.lastTs, ts);
+      session.lastKstTime = formatKstDateTime(session.lastTs);
+
+      // 외부 리퍼러가 발견되면 우선 반영 ("내부 이동"이나 "직접 유입"보다 우선)
+      const refHost = String(row.referrerHost || "");
+      if (
+        refHost &&
+        refHost !== "내부 이동" &&
+        refHost !== "직접 유입" &&
+        (session.referrerHost === "직접 유입" || session.referrerHost === "내부 이동")
+      ) {
+        session.referrerHost = refHost;
+        session.referrer = String(row.referrer || "");
+      }
+
+      const rawPath = String(row.path || "/");
+      if (rawPath === "__EVENT__:BIKE_QUOTE") {
+        session.hasQuote = true;
+        if (!session.quoteTypes.includes("오토바이")) session.quoteTypes.push("오토바이");
+      } else if (rawPath === "__EVENT__:CAR_QUOTE") {
+        session.hasQuote = true;
+        if (!session.quoteTypes.includes("자동차")) session.quoteTypes.push("자동차");
+      } else {
+        session.pages.push({
+          path: rawPath,
+          title: String(row.pageTitle || rawPath),
+          time: timeOnly,
+        });
+        session.pageCount = session.pages.length;
       }
     }
 
-    const botRate = logs.length > 0 ? Math.round((totalBot / logs.length) * 100) : 0;
-    return { todayHuman, todayBot, weekHuman, weekBot, botRate };
+    return Array.from(map.values()).sort((a, b) => b.lastTs - a.lastTs);
   }, [logs]);
 
-  const filteredLogs = useMemo(() => {
+  const stats = useMemo(() => {
+    const todayStr = formatKstDate(Date.now());
+    const sevenDaysAgo = Date.now() - 7 * 24 * 60 * 60 * 1000;
+
+    let todayHumanVisitors = 0;
+    let todayPageViews = 0;
+    let todayBots = 0;
+    let weekHumanVisitors = 0;
+    let weekQuotes = 0;
+    let totalQuotes = 0;
+    let totalBotSessions = 0;
+
+    for (const s of sessions) {
+      if (s.isBot) totalBotSessions++;
+      if (s.hasQuote) totalQuotes++;
+
+      if (s.kstDate === todayStr) {
+        if (s.isBot) {
+          todayBots++;
+        } else {
+          todayHumanVisitors++;
+          todayPageViews += Math.max(1, s.pageCount);
+        }
+      }
+      if (s.lastTs >= sevenDaysAgo) {
+        if (!s.isBot) weekHumanVisitors++;
+        if (s.hasQuote) weekQuotes++;
+      }
+    }
+
+    const botRate =
+      sessions.length > 0 ? Math.round((totalBotSessions / sessions.length) * 100) : 0;
+    return {
+      todayHumanVisitors,
+      todayPageViews,
+      todayBots,
+      weekHumanVisitors,
+      weekQuotes,
+      totalQuotes,
+      botRate,
+    };
+  }, [sessions]);
+
+  const filteredSessions = useMemo(() => {
     const q = search.trim().toLowerCase();
-    return logs.filter((row) => {
-      const isBot = row.isBot === "Y";
-      if (botFilter === "human" && isBot) return false;
-      if (botFilter === "bot" && !isBot) return false;
+    const list = sessions.filter((s) => {
+      if (filterType === "human" && s.isBot) return false;
+      if (filterType === "bot" && !s.isBot) return false;
+      if (filterType === "quote" && !s.hasQuote) return false;
       if (!q) return true;
       return (
-        String(row.path || "").toLowerCase().includes(q) ||
-        String(row.pageTitle || "").toLowerCase().includes(q) ||
-        String(row.referrerHost || "").toLowerCase().includes(q) ||
-        String(row.referrer || "").toLowerCase().includes(q) ||
-        String(row.userAgent || "").toLowerCase().includes(q) ||
-        String(row.ipMasked || "").toLowerCase().includes(q) ||
-        String(row.botName || "").toLowerCase().includes(q)
+        s.ipMasked.toLowerCase().includes(q) ||
+        s.referrerHost.toLowerCase().includes(q) ||
+        s.referrer.toLowerCase().includes(q) ||
+        s.userAgent.toLowerCase().includes(q) ||
+        s.botName.toLowerCase().includes(q) ||
+        s.quoteTypes.some((qt) => qt.toLowerCase().includes(q)) ||
+        s.pages.some(
+          (p) =>
+            p.path.toLowerCase().includes(q) || p.title.toLowerCase().includes(q)
+        )
       );
     });
-  }, [logs, botFilter, search]);
+
+    if (sortBy === "quote_first") {
+      return [...list].sort((a, b) => {
+        if (a.hasQuote !== b.hasQuote) return a.hasQuote ? -1 : 1;
+        return b.lastTs - a.lastTs;
+      });
+    }
+    if (sortBy === "pages_desc") {
+      return [...list].sort((a, b) => {
+        if (b.pageCount !== a.pageCount) return b.pageCount - a.pageCount;
+        return b.lastTs - a.lastTs;
+      });
+    }
+    return [...list].sort((a, b) => b.lastTs - a.lastTs);
+  }, [sessions, filterType, sortBy, search]);
 
   const topReferrers = useMemo(() => {
     const counts = new Map<string, number>();
-    for (const r of filteredLogs) {
-      const host = String(r.referrerHost || "직접 유입");
+    for (const s of filteredSessions) {
+      const host = s.referrerHost || "직접 유입";
       if (host === "내부 이동") continue;
       counts.set(host, (counts.get(host) || 0) + 1);
     }
     return Array.from(counts.entries())
       .sort((a, b) => b[1] - a[1])
       .slice(0, 5);
-  }, [filteredLogs]);
+  }, [filteredSessions]);
 
   const topPages = useMemo(() => {
     const counts = new Map<string, number>();
-    for (const r of filteredLogs) {
-      const p = String(r.path || "/");
-      counts.set(p, (counts.get(p) || 0) + 1);
+    for (const s of filteredSessions) {
+      for (const p of s.pages) {
+        if (isEventPath(p.path)) continue;
+        counts.set(p.path, (counts.get(p.path) || 0) + 1);
+      }
     }
     return Array.from(counts.entries())
       .sort((a, b) => b[1] - a[1])
       .slice(0, 5);
-  }, [filteredLogs]);
+  }, [filteredSessions]);
 
-  const totalPages = Math.max(1, Math.ceil(filteredLogs.length / PAGE_SIZE));
+  const totalPages = Math.max(1, Math.ceil(filteredSessions.length / PAGE_SIZE));
   const safePage = Math.min(page, totalPages);
-  const pageRows = filteredLogs.slice(
+  const pageRows = filteredSessions.slice(
     (safePage - 1) * PAGE_SIZE,
     safePage * PAGE_SIZE
   );
@@ -181,10 +344,10 @@ export default function AdminVisitLogs({ auth }: AdminVisitLogsProps) {
         <div className="space-y-1">
           <div className="flex items-center gap-1.5 text-sm font-extrabold text-[#001C54]">
             <ShieldCheck className="w-4 h-4 text-[#00388C]" />
-            개인정보 비수집 방문자 로그 (비식별 IP · 봇 구분 · 자동 만료)
+            개인정보 비수집 방문자 로그 (동일 방문자 통합 · 한국시간 KST · 상담신청 추적)
           </div>
           <p className="text-xs text-slate-500">
-            이름·연락처·계정 정보는 수집하지 않으며, IP는 전송 전 브라우저에서 마스킹(또는 해시) 처리됩니다.
+            같은 날짜의 동일 방문자(비식별 IP + 기기)는 1개 행으로 묶어 방문 경로와 상담신청 여부를 한눈에 보여드립니다.
           </p>
         </div>
 
@@ -238,40 +401,40 @@ export default function AdminVisitLogs({ auth }: AdminVisitLogsProps) {
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
         <div className="bg-white rounded-xl border border-slate-200 p-4">
           <div className="flex items-center justify-between text-xs font-bold text-slate-500">
-            <span>오늘 방문 (일반)</span>
+            <span>오늘 방문자 (일반)</span>
             <Users className="w-4 h-4 text-[#00388C]" />
           </div>
           <div className="text-2xl font-black text-[#001C54] mt-1">
-            {stats.todayHuman.toLocaleString()}
+            {stats.todayHumanVisitors.toLocaleString()}명
           </div>
           <div className="text-[11px] text-slate-400 mt-0.5">
-            봇/크롤러: {stats.todayBot.toLocaleString()}건
+            페이지뷰 {stats.todayPageViews}건 · 봇 {stats.todayBots}건
           </div>
         </div>
 
         <div className="bg-white rounded-xl border border-slate-200 p-4">
           <div className="flex items-center justify-between text-xs font-bold text-slate-500">
-            <span>최근 7일 (일반)</span>
+            <span>최근 7일 방문자</span>
             <Activity className="w-4 h-4 text-[#00388C]" />
           </div>
           <div className="text-2xl font-black text-[#001C54] mt-1">
-            {stats.weekHuman.toLocaleString()}
+            {stats.weekHumanVisitors.toLocaleString()}명
           </div>
           <div className="text-[11px] text-slate-400 mt-0.5">
-            봇/크롤러: {stats.weekBot.toLocaleString()}건
+            최근 7일 상담신청 {stats.weekQuotes}명
           </div>
         </div>
 
         <div className="bg-white rounded-xl border border-slate-200 p-4">
           <div className="flex items-center justify-between text-xs font-bold text-slate-500">
-            <span>전체 보관 로그</span>
-            <Globe className="w-4 h-4 text-[#00388C]" />
+            <span>상담신청 완료 방문자</span>
+            <CheckCircle2 className="w-4 h-4 text-emerald-600" />
           </div>
-          <div className="text-2xl font-black text-[#001C54] mt-1">
-            {totalStored.toLocaleString()}
+          <div className="text-2xl font-black text-emerald-700 mt-1">
+            {stats.totalQuotes.toLocaleString()}명
           </div>
           <div className="text-[11px] text-slate-400 mt-0.5">
-            보관 {retentionDays}일 · 최대 3,000건
+            원본 로그 {totalStored.toLocaleString()}건 ({retentionDays}일 보관)
           </div>
         </div>
 
@@ -282,7 +445,7 @@ export default function AdminVisitLogs({ auth }: AdminVisitLogsProps) {
           </div>
           <div className="text-2xl font-black text-[#001C54] mt-1">{stats.botRate}%</div>
           <div className="text-[11px] text-slate-400 mt-0.5">
-            최근 {logs.length}건 기준
+            전체 방문자 {sessions.length}건 기준
           </div>
         </div>
       </div>
@@ -290,12 +453,12 @@ export default function AdminVisitLogs({ auth }: AdminVisitLogsProps) {
       {/* 유입경로 TOP 5 & 인기 페이지 TOP 5 */}
       <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
         <div className="bg-white rounded-xl border border-slate-200 p-4 space-y-2.5">
-          <h3 className="text-xs font-extrabold text-[#001C54]">외부 유입 리퍼러 TOP 5</h3>
+          <h3 className="text-xs font-extrabold text-[#001C54]">외부 유입 리퍼러 TOP 5 (방문자 기준)</h3>
           <div className="divide-y divide-slate-100 text-xs">
             {topReferrers.map(([host, count]) => (
               <div key={host} className="py-1.5 flex items-center justify-between gap-2">
                 <span className="font-semibold text-slate-700 truncate">{host}</span>
-                <span className="font-extrabold text-[#00388C] shrink-0">{count}건</span>
+                <span className="font-extrabold text-[#00388C] shrink-0">{count}명</span>
               </div>
             ))}
             {topReferrers.length === 0 && (
@@ -310,7 +473,7 @@ export default function AdminVisitLogs({ auth }: AdminVisitLogsProps) {
             {topPages.map(([p, count]) => (
               <div key={p} className="py-1.5 flex items-center justify-between gap-2">
                 <span className="font-mono text-slate-700 truncate">{p}</span>
-                <span className="font-extrabold text-[#00388C] shrink-0">{count}건</span>
+                <span className="font-extrabold text-[#00388C] shrink-0">{count}회</span>
               </div>
             ))}
             {topPages.length === 0 && (
@@ -320,48 +483,69 @@ export default function AdminVisitLogs({ auth }: AdminVisitLogsProps) {
         </div>
       </div>
 
-      {/* 필터 및 상세 로그 테이블 */}
+      {/* 필터 · 정렬 · 통합 방문자 테이블 */}
       <div className="bg-white rounded-2xl border border-slate-200 overflow-hidden">
         <div className="p-4 border-b border-slate-100 flex flex-wrap items-center justify-between gap-3">
-          <div className="flex items-center gap-1.5">
+          <div className="flex flex-wrap items-center gap-1.5">
             {(
               [
                 ["all", "전체"],
-                ["human", "일반 방문자만"],
-                ["bot", "봇·크롤러만"],
+                ["human", "일반 방문자"],
+                ["quote", "상담신청만"],
+                ["bot", "봇·크롤러"],
               ] as const
             ).map(([key, label]) => (
               <button
                 key={key}
                 type="button"
                 onClick={() => {
-                  setBotFilter(key);
+                  setFilterType(key);
                   setPage(1);
                 }}
                 className={`px-3 py-1.5 rounded-lg text-xs font-bold cursor-pointer ${
-                  botFilter === key
-                    ? "bg-[#001C54] text-white"
+                  filterType === key
+                    ? key === "quote"
+                      ? "bg-emerald-600 text-white"
+                      : "bg-[#001C54] text-white"
                     : "bg-slate-100 text-slate-600 hover:bg-slate-200"
                 }`}
               >
                 {label}
               </button>
             ))}
-            <span className="text-xs text-slate-400 ml-1">({filteredLogs.length}건)</span>
+            <span className="text-xs text-slate-400 ml-1">({filteredSessions.length}명)</span>
           </div>
 
-          <div className="relative">
-            <input
-              type="text"
-              value={search}
-              onChange={(e) => {
-                setSearch(e.target.value);
-                setPage(1);
-              }}
-              placeholder="경로 · 리퍼러 · IP · UA 검색"
-              className="w-56 sm:w-64 rounded-lg border border-slate-300 pl-3 pr-8 py-1.5 text-xs outline-none focus:border-[#00388C]"
-            />
-            <Search className="w-3.5 h-3.5 text-slate-400 absolute right-2.5 top-1/2 -translate-y-1/2" />
+          <div className="flex flex-wrap items-center gap-2">
+            <div className="inline-flex items-center gap-1 text-xs">
+              <ArrowUpDown className="w-3.5 h-3.5 text-slate-400" />
+              <select
+                value={sortBy}
+                onChange={(e) => {
+                  setSortBy(e.target.value as "latest" | "quote_first" | "pages_desc");
+                  setPage(1);
+                }}
+                className="rounded-lg border border-slate-300 px-2.5 py-1.5 text-xs font-bold text-slate-700"
+              >
+                <option value="latest">최신 방문순</option>
+                <option value="quote_first">상담신청 우선순</option>
+                <option value="pages_desc">열람 페이지 많은순</option>
+              </select>
+            </div>
+
+            <div className="relative">
+              <input
+                type="text"
+                value={search}
+                onChange={(e) => {
+                  setSearch(e.target.value);
+                  setPage(1);
+                }}
+                placeholder="경로 · 리퍼러 · IP · UA 검색"
+                className="w-52 sm:w-60 rounded-lg border border-slate-300 pl-3 pr-8 py-1.5 text-xs outline-none focus:border-[#00388C]"
+              />
+              <Search className="w-3.5 h-3.5 text-slate-400 absolute right-2.5 top-1/2 -translate-y-1/2" />
+            </div>
           </div>
         </div>
 
@@ -369,71 +553,104 @@ export default function AdminVisitLogs({ auth }: AdminVisitLogsProps) {
           <table className="w-full text-xs text-left border-collapse">
             <thead>
               <tr className="bg-slate-50 border-b border-slate-200 text-slate-600">
-                <th className="py-2.5 px-3 whitespace-nowrap">방문 시각 (KST)</th>
+                <th className="py-2.5 px-3 whitespace-nowrap">방문 시각 (한국시간)</th>
                 <th className="py-2.5 px-3 whitespace-nowrap">구분</th>
-                <th className="py-2.5 px-3">방문 페이지 / 경로</th>
+                <th className="py-2.5 px-3 whitespace-nowrap">상담신청</th>
+                <th className="py-2.5 px-3">방문 경로 (이동 순서)</th>
                 <th className="py-2.5 px-3">유입 리퍼러</th>
                 <th className="py-2.5 px-3 whitespace-nowrap">비식별 IP</th>
-                <th className="py-2.5 px-3">기기 / User-Agent</th>
+                <th className="py-2.5 px-3">User-Agent</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-100">
-              {pageRows.map((row) => {
-                const isBot = row.isBot === "Y";
-                return (
-                  <tr key={String(row.id)} className="hover:bg-slate-50">
-                    <td className="py-2.5 px-3 whitespace-nowrap text-slate-500 font-mono">
-                      {String(row.visitedAt || "").slice(0, 19)}
-                    </td>
-                    <td className="py-2.5 px-3 whitespace-nowrap">
-                      {isBot ? (
+              {pageRows.map((s) => (
+                <tr
+                  key={s.key}
+                  className={
+                    s.hasQuote ? "bg-emerald-50/40 hover:bg-emerald-50/70" : "hover:bg-slate-50"
+                  }
+                >
+                  <td className="py-2.5 px-3 whitespace-nowrap font-mono text-slate-600">
+                    <div>{s.firstKstTime}</div>
+                    {s.lastKstTime !== s.firstKstTime && (
+                      <div className="text-[10px] text-slate-400">
+                        ~ {s.lastKstTime.slice(11, 19)}
+                      </div>
+                    )}
+                  </td>
+                  <td className="py-2.5 px-3 whitespace-nowrap">
+                    <div className="flex items-center gap-1">
+                      {s.isBot ? (
                         <span className="inline-block px-2 py-0.5 rounded bg-amber-100 text-amber-800 font-bold text-[10px]">
-                          봇 · {row.botName || "Bot"}
+                          봇 · {s.botName || "Bot"}
                         </span>
                       ) : (
                         <span className="inline-block px-2 py-0.5 rounded bg-[#E6EEFB] text-[#00388C] font-bold text-[10px]">
-                          일반 ({row.deviceType || "Desktop"})
+                          일반 ({s.deviceType})
                         </span>
                       )}
-                    </td>
-                    <td className="py-2.5 px-3 max-w-[240px]">
-                      <div className="font-mono font-bold text-slate-800 truncate">
-                        {row.path || "/"}
-                      </div>
-                      <div className="text-[11px] text-slate-500 truncate">
-                        {row.pageTitle || "-"}
-                      </div>
-                    </td>
-                    <td className="py-2.5 px-3 max-w-[180px]">
-                      <div className="font-semibold text-slate-700 truncate">
-                        {row.referrerHost || "직접 유입"}
-                      </div>
-                      {row.referrer && (
-                        <div
-                          className="text-[10px] text-slate-400 truncate"
-                          title={row.referrer}
-                        >
-                          {row.referrer}
-                        </div>
+                      <span className="px-1.5 py-0.5 rounded bg-slate-100 text-slate-600 font-bold text-[10px]">
+                        {Math.max(1, s.pageCount)}P
+                      </span>
+                    </div>
+                  </td>
+                  <td className="py-2.5 px-3 whitespace-nowrap">
+                    {s.hasQuote ? (
+                      <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-emerald-600 text-white font-bold text-[10px]">
+                        <CheckCircle2 className="w-3 h-3" />
+                        신청 ({s.quoteTypes.join(", ")})
+                      </span>
+                    ) : (
+                      <span className="text-slate-400 text-[11px]">-</span>
+                    )}
+                  </td>
+                  <td className="py-2.5 px-3 max-w-[300px]">
+                    <div className="flex flex-wrap items-center gap-1">
+                      {s.pages.map((p, idx) => (
+                        <span key={`${p.path}-${idx}`} className="inline-flex items-center gap-1">
+                          {idx > 0 && <span className="text-slate-300">→</span>}
+                          <span
+                            className="px-1.5 py-0.5 rounded bg-slate-100 text-slate-800 font-mono text-[11px]"
+                            title={`${p.time} · ${p.title}`}
+                          >
+                            {p.path}
+                          </span>
+                        </span>
+                      ))}
+                      {s.pages.length === 0 && (
+                        <span className="text-slate-400 text-[11px]">상담신청 직접 완료</span>
                       )}
-                    </td>
-                    <td className="py-2.5 px-3 whitespace-nowrap font-mono text-slate-600">
-                      {row.ipMasked || "unknown"}
-                    </td>
-                    <td
-                      className="py-2.5 px-3 max-w-[260px] text-[11px] text-slate-500 truncate"
-                      title={row.userAgent}
-                    >
-                      {row.userAgent || "-"}
-                    </td>
-                  </tr>
-                );
-              })}
+                    </div>
+                  </td>
+                  <td className="py-2.5 px-3 max-w-[160px]">
+                    <div className="font-semibold text-slate-700 truncate">
+                      {s.referrerHost || "직접 유입"}
+                    </div>
+                    {s.referrer && (
+                      <div
+                        className="text-[10px] text-slate-400 truncate"
+                        title={s.referrer}
+                      >
+                        {s.referrer}
+                      </div>
+                    )}
+                  </td>
+                  <td className="py-2.5 px-3 whitespace-nowrap font-mono text-slate-600">
+                    {s.ipMasked}
+                  </td>
+                  <td
+                    className="py-2.5 px-3 max-w-[220px] text-[11px] text-slate-500 truncate"
+                    title={s.userAgent}
+                  >
+                    {s.userAgent || "-"}
+                  </td>
+                </tr>
+              ))}
 
               {pageRows.length === 0 && (
                 <tr>
-                  <td colSpan={6} className="py-10 text-center text-slate-400">
-                    {loading ? "방문자 로그를 불러오는 중..." : "기록된 방문자 로그가 없습니다."}
+                  <td colSpan={7} className="py-10 text-center text-slate-400">
+                    {loading ? "방문자 로그를 불러오는 중..." : "조건에 맞는 방문자 기록이 없습니다."}
                   </td>
                 </tr>
               )}
@@ -468,4 +685,3 @@ export default function AdminVisitLogs({ auth }: AdminVisitLogsProps) {
     </div>
   );
 }
-
