@@ -104,6 +104,50 @@ function parseReferrerHost(ref: string): string {
   }
 }
 
+/**
+ * 광고·홍보 유입 파라미터(비개인정보 허용목록만) 추출
+ */
+function extractCampaignTags(): { hostLabel: string; tagText: string } {
+  if (typeof window === "undefined" || !window.location.search) {
+    return { hostLabel: "", tagText: "" };
+  }
+  const params = new URLSearchParams(window.location.search);
+  const tags: string[] = [];
+  let hostLabel = "";
+
+  const nKeyword = params.get("n_keyword") || params.get("n_query");
+  const utmSource = params.get("utm_source");
+  const utmMedium = params.get("utm_medium");
+  const utmCampaign = params.get("utm_campaign");
+  const utmTerm = params.get("utm_term");
+  const utmContent = params.get("utm_content");
+  const hasGclid = params.has("gclid");
+  const hasFbclid = params.has("fbclid");
+
+  if (nKeyword) {
+    tags.push(`키워드:${nKeyword}`);
+    hostLabel = `네이버 파워링크 (${nKeyword})`;
+  }
+  if (utmSource) {
+    tags.push(`source:${utmSource}`);
+    if (!hostLabel) hostLabel = `홍보(${utmSource})`;
+  }
+  if (utmMedium) tags.push(`medium:${utmMedium}`);
+  if (utmCampaign) tags.push(`campaign:${utmCampaign}`);
+  if (utmTerm) tags.push(`term:${utmTerm}`);
+  if (utmContent) tags.push(`content:${utmContent}`);
+  if (hasGclid) {
+    tags.push("Google Ads");
+    if (!hostLabel) hostLabel = "구글 광고";
+  }
+  if (hasFbclid) {
+    tags.push("Meta Ads");
+    if (!hostLabel) hostLabel = "페이스북/인스타";
+  }
+
+  return { hostLabel, tagText: tags.join(" · ") };
+}
+
 export default function VisitTracker() {
   const pathname = usePathname();
   const lastLoggedRef = useRef<{ path: string; ts: number }>({ path: "", ts: 0 });
@@ -129,12 +173,23 @@ export default function VisitTracker() {
       const { isBot, botName } = detectBot(ua);
       const deviceType = detectDevice(ua, isBot);
       const ipMasked = await getAnonymizedIp();
+      const baseHost = parseReferrerHost(ref);
+      const { hostLabel, tagText } = extractCampaignTags();
+      const finalHost =
+        hostLabel && (baseHost === "직접 유입" || baseHost === "내부 이동")
+          ? hostLabel
+          : baseHost;
+      const finalReferrer = tagText
+        ? ref
+          ? `${ref} | ${tagText}`
+          : `TAG:${tagText}`
+        : ref;
 
       await recordVisitLog({
         path: pathname,
         pageTitle,
-        referrer: ref,
-        referrerHost: parseReferrerHost(ref),
+        referrer: finalReferrer,
+        referrerHost: finalHost,
         userAgent: ua,
         deviceType,
         ipMasked,

@@ -13,6 +13,7 @@ import {
   Bot,
   CheckCircle2,
   Clock,
+  ExternalLink,
   RefreshCw,
   Search,
   ShieldCheck,
@@ -91,6 +92,36 @@ function formatKstDate(ts: number): string {
 
 function isEventPath(path: string): boolean {
   return String(path || "").startsWith("__EVENT__:");
+}
+
+function parseReferrerDisplay(raw: string): {
+  url: string;
+  decodedLabel: string;
+  campaignTag: string;
+} {
+  const s = String(raw || "").trim();
+  if (!s) return { url: "", decodedLabel: "", campaignTag: "" };
+  if (s.startsWith("TAG:")) {
+    return { url: "", decodedLabel: "", campaignTag: s.slice(4).trim() };
+  }
+  const [urlPart, ...rest] = s.split(" | ");
+  const campaignTag = rest.join(" | ").trim();
+  const isHttp = /^https?:\/\//i.test(urlPart);
+  let decodedLabel = urlPart;
+  if (isHttp) {
+    try {
+      const u = new URL(urlPart);
+      const fullPath = decodeURIComponent(u.pathname + u.search);
+      decodedLabel = `${u.hostname}${fullPath === "/" ? "" : fullPath}`;
+    } catch {
+      decodedLabel = urlPart;
+    }
+  }
+  return {
+    url: isHttp ? urlPart : "",
+    decodedLabel: isHttp ? decodedLabel : "",
+    campaignTag,
+  };
 }
 
 export default function AdminVisitLogs({ auth }: AdminVisitLogsProps) {
@@ -622,18 +653,34 @@ export default function AdminVisitLogs({ auth }: AdminVisitLogsProps) {
                       )}
                     </div>
                   </td>
-                  <td className="py-2.5 px-3 max-w-[160px]">
-                    <div className="font-semibold text-slate-700 truncate">
-                      {s.referrerHost || "직접 유입"}
-                    </div>
-                    {s.referrer && (
-                      <div
-                        className="text-[10px] text-slate-400 truncate"
-                        title={s.referrer}
-                      >
-                        {s.referrer}
-                      </div>
-                    )}
+                  <td className="py-2.5 px-3 max-w-[240px]">
+                    {(() => {
+                      const info = parseReferrerDisplay(s.referrer);
+                      return (
+                        <div className="space-y-1">
+                          <div className="font-semibold text-slate-700 truncate">
+                            {s.referrerHost || "직접 유입"}
+                          </div>
+                          {info.url && (
+                            <a
+                              href={info.url}
+                              target="_blank"
+                              rel="noopener noreferrer"
+                              title={info.url}
+                              className="inline-flex items-center gap-1 max-w-full text-[11px] text-[#00388C] hover:underline break-all"
+                            >
+                              <span className="line-clamp-2">{info.decodedLabel}</span>
+                              <ExternalLink className="w-3 h-3 shrink-0" />
+                            </a>
+                          )}
+                          {info.campaignTag && (
+                            <div className="inline-block px-1.5 py-0.5 rounded bg-indigo-50 text-indigo-700 font-semibold text-[10px] break-all">
+                              {info.campaignTag}
+                            </div>
+                          )}
+                        </div>
+                      );
+                    })()}
                   </td>
                   <td className="py-2.5 px-3 whitespace-nowrap font-mono text-slate-600">
                     {s.ipMasked}
