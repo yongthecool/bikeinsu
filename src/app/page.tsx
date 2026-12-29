@@ -86,7 +86,7 @@ export default function HomePage() {
             <PenaltyCalculator showTable={false} />
           </div>
 
-          <div className="lg:col-span-5 space-y-5">
+          <div className="lg:col-span-5">
             <div className="bg-white rounded-2xl border border-slate-200 shadow-xs overflow-hidden">
               <div className="bg-[#001C54] px-5 py-4 text-white flex items-center justify-between">
                 <div className="flex items-center gap-2.5">
@@ -117,60 +117,67 @@ export default function HomePage() {
                 </p>
               </div>
             </div>
-
-            <div className="grid grid-cols-2 gap-3">
-              <Link
-                href="/plate-confirm"
-                className="rounded-xl bg-white border border-slate-200 p-4 hover:border-[#00388C] hover:shadow-xs transition-all group"
-              >
-                <FileText className="w-5 h-5 text-[#00388C] mb-2" />
-                <div className="font-extrabold text-sm text-[#001C54] group-hover:text-[#00388C]">
-                  번호확정요청
-                </div>
-                <div className="text-xs text-slate-500 mt-0.5">차대번호 가입 후 번호판 등록</div>
-              </Link>
-
-              <Link
-                href="/quote/car"
-                className="rounded-xl bg-white border border-slate-200 p-4 hover:border-[#00388C] hover:shadow-xs transition-all group"
-              >
-                <Car className="w-5 h-5 text-[#00388C] mb-2" />
-                <div className="font-extrabold text-sm text-[#001C54] group-hover:text-[#00388C]">
-                  자동차보험 비교견적
-                </div>
-                <div className="text-xs text-slate-500 mt-0.5">9개 보험사 최저가 비교</div>
-              </Link>
-
-              <Link
-                href="/support/agent"
-                className="rounded-xl bg-white border border-slate-200 p-4 hover:border-[#00388C] hover:shadow-xs transition-all group"
-              >
-                <UserCheck className="w-5 h-5 text-[#00388C] mb-2" />
-                <div className="font-extrabold text-sm text-[#001C54] group-hover:text-[#00388C]">
-                  보험판매인조회
-                </div>
-                <div className="text-xs text-slate-500 mt-0.5">이클린보험서비스 공식 조회</div>
-              </Link>
-
-              <a
-                href={SITE_INFO.kakaoUrl}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="rounded-xl bg-[#001C54] hover:bg-[#00388C] text-white p-4 transition-colors flex flex-col justify-between"
-              >
-                <div className="flex items-center justify-between mb-2">
-                  <KakaoTalkIcon className="w-8 h-8" showBadge />
-                  <span className="text-[10px] font-bold px-2 py-0.5 rounded bg-[#FEE500] text-[#191919]">
-                    바로가기 &gt;
-                  </span>
-                </div>
-                <div>
-                  <div className="font-extrabold text-sm text-white">1:1 카카오톡 상담</div>
-                  <div className="text-xs text-slate-300 mt-0.5">전문 상담사가 빠르게 안내</div>
-                </div>
-              </a>
-            </div>
           </div>
+        </div>
+
+        {/* 하단 바로가기 4종 1줄 정렬 */}
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 mt-6">
+          <Link
+            href="/plate-confirm"
+            className="rounded-xl bg-white border border-slate-200 p-5 hover:border-[#00388C] hover:shadow-xs transition-all group flex flex-col justify-between"
+          >
+            <FileText className="w-5 h-5 text-[#00388C] mb-3" />
+            <div>
+              <div className="font-extrabold text-sm text-[#001C54] group-hover:text-[#00388C]">
+                번호확정요청
+              </div>
+              <div className="text-xs text-slate-500 mt-0.5">차대번호 가입 후 번호판 등록</div>
+            </div>
+          </Link>
+
+          <Link
+            href="/quote/car"
+            className="rounded-xl bg-white border border-slate-200 p-5 hover:border-[#00388C] hover:shadow-xs transition-all group flex flex-col justify-between"
+          >
+            <Car className="w-5 h-5 text-[#00388C] mb-3" />
+            <div>
+              <div className="font-extrabold text-sm text-[#001C54] group-hover:text-[#00388C]">
+                자동차보험 비교견적
+              </div>
+              <div className="text-xs text-slate-500 mt-0.5">9개 보험사 최저가 비교</div>
+            </div>
+          </Link>
+
+          <Link
+            href="/support/agent"
+            className="rounded-xl bg-white border border-slate-200 p-5 hover:border-[#00388C] hover:shadow-xs transition-all group flex flex-col justify-between"
+          >
+            <UserCheck className="w-5 h-5 text-[#00388C] mb-3" />
+            <div>
+              <div className="font-extrabold text-sm text-[#001C54] group-hover:text-[#00388C]">
+                보험판매인조회
+              </div>
+              <div className="text-xs text-slate-500 mt-0.5">이클린보험서비스 공식 조회</div>
+            </div>
+          </Link>
+
+          <a
+            href={SITE_INFO.kakaoUrl}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="rounded-xl bg-[#001C54] hover:bg-[#00388C] text-white p-5 transition-colors flex flex-col justify-between"
+          >
+            <div className="flex items-center justify-between mb-3">
+              <KakaoTalkIcon className="w-8 h-8" showBadge />
+              <span className="text-[10px] font-bold px-2 py-0.5 rounded bg-[#FEE500] text-[#191919]">
+                바로가기 &gt;
+              </span>
+            </div>
+            <div>
+              <div className="font-extrabold text-sm text-white">1:1 카카오톡 상담</div>
+              <div className="text-xs text-slate-300 mt-0.5">전문 상담사가 빠르게 안내</div>
+            </div>
+          </a>
         </div>
       </section>
     </div>
